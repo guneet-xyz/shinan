@@ -361,6 +361,38 @@ describe("the shinan skill against Shinan's push checks", () => {
     expect(prose).toContain("## After a purge")
   })
 
+  it("runs the trial guide's checks after the setup as it says", async () => {
+    // docs/trial.md §3.3 (GC-12): the owner's commands, as written, in the
+    // home the setup command made.
+    const guide = readFileSync(
+      new URL("../../../../../docs/trial.md", import.meta.url),
+      "utf8",
+    )
+    const section = guide.slice(guide.indexOf("### 3.3 Checks after the setup"))
+    const blocks = [...section.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) =>
+      m[1]!.replace(/^ {3}/gm, ""),
+    )
+    const [lsRemote, secret, cleanUp] = blocks
+    expect(lsRemote).toContain("ls-remote origin")
+    const listed = await paste(lsRemote!, "")
+    expect(listed.code, listed.stderr).toBe(0)
+
+    expect(secret).toContain("PRIVATE KEY")
+    const refused = await paste(secret!, "")
+    expect(refused.code).not.toBe(0)
+    const lines = remote(refused.stderr)
+    expect(lines[0]).toBe("Shinan refused this push. Nothing was changed.")
+    expect(lines.join("\n")).toMatch(
+      /secret +.*looks like a private key \(value not shown; fingerprint sha256:/,
+    )
+    expect(guide).toContain('"Shinan refused this push. Nothing was changed."')
+
+    const cleaned = await paste(cleanUp!, "")
+    expect(cleaned.code, cleaned.stderr).toBe(0)
+    const { stdout } = await ok(["branch", "--list", "secret-check"], clone())
+    expect(stdout).toBe("")
+  })
+
   it("explains every push check code", () => {
     for (const code of Object.keys(pushCheckCodes))
       expect(changing, code).toContain(`| \`${code}\``)

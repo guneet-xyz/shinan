@@ -490,7 +490,7 @@ hand (M2-5).
   - **Token file:** `/root/.config/shinan/token`, owned by root, mode `0600`
     in a `0700` folder, written by the owner (owner action). A `{file:…}`
     reference inside a longer string works (checked with OpenCode v2.3.0,
-    [trial guide §4.4](trial.md#44-opencode-behaviour-this-relies-on)), so
+    [M2's trial guide §4.4](https://github.com/guneet-xyz/shinan/blob/4af5fb1/docs/trial.md#44-opencode-behaviour-this-relies-on)), so
     the file holds only the token and the header is `Bearer {file:…}`, as
     on the Set up OpenCode page.
   - **Limits:** sessions started outside these folders, such as in the
@@ -542,7 +542,7 @@ After the owner approves the M2 deployment and it is verified:
    milestone review). It is the only review the seeded facts get, because
    seeding is not gated and the strict setting starts off (O-3); the first R6
    sample is also taken from the seeded entities
-   ([trial guide](trial.md#3-starting-the-catalog-part-step-by-step)).
+   ([M2's trial guide](https://github.com/guneet-xyz/shinan/blob/4af5fb1/docs/trial.md#3-starting-the-catalog-part-step-by-step)).
 6. **Start-here document,** after seeding, so its steps can point to the
    trial entities (owner, M2-Q11): gated, one approval; the owner reads both
    paths when approving. The agents' path links to the `workspace`

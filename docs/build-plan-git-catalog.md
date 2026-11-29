@@ -1277,7 +1277,13 @@ All need the owner's approval ([D-016](decisions/D-016-musashi-and-deployment-ap
 ### 4.4 Restarting the trial
 
 **Decided (owner, GD-13):** the trial is paused until this lands. **Proposed
-restart**, written into the [trial guide](trial.md) by GC-12:
+restart**, written into the [trial guide](trial.md) by GC-12. As written
+there (GC-12, [#174](https://github.com/guneet-xyz/shinan/issues/174)), two
+steps changed: the owner makes a new token (**Replace token…**) and runs the
+**Set up an agent** command on Daedalus, so the tested command sets up the
+token, the clone and the credential helper, and no agent handles the
+token's file at all (step 2); and the clone is reached through a link,
+`~/shinan-catalog` → `/mnt/projects/shinan-catalog`. The plan's steps:
 
 1. The owner approves the v0.4.0 deployment; an agent verifies it.
 2. **No new token is needed:** `opencode-daedalus`'s token keeps working with
