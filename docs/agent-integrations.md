@@ -802,7 +802,7 @@ Three short rules close the page: never paste the token anywhere but the
 setup command; if it leaks or the machine is lost, revoke it in Your agents;
 to replace it, make a new token and run step 2 again. The page says nothing
 about MCP or headers (D-063). The trial's machine-level layout on Daedalus
-is in the [trial guide](trial.md#4-opencode-configuration-on-daedalus).
+is in the [trial guide](trial.md#3-the-setup-on-daedalus).
 
 **Open (for later):** one token file serves one agent, and an agent belongs
 to one workspace, so a machine user reaches one workspace's catalog. A

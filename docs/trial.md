@@ -1,571 +1,514 @@
 # Trial guide
 
-Status: **Proposed** (M2-13, [#93](https://github.com/guneet-xyz/shinan/issues/93)).
+Status: **Proposed** (GC-12, [#174](https://github.com/guneet-xyz/shinan/issues/174);
+replaces M2-13's guide, [#93](https://github.com/guneet-xyz/shinan/issues/93)).
 
-> **Paused (owner, 2026-11-19).** The catalog part of the trial is paused
-> until the [Git-based catalog](build-plan-git-catalog.md) replaces M2's
-> catalog. It then restarts on the Git setup
-> ([plan §4.4](build-plan-git-catalog.md#44-restarting-the-trial)): a
-> credential helper and a clone instead of the MCP configuration, pushes
-> instead of catalog proposals, and no catalog approval. Package GC-12
-> rewrites this guide; until then the steps below describe M2 and are not
-> to be followed.
-> This guide is the how-to for the trial of Shinan on its own projects. The
-> [roadmap](roadmap.md#4-proof-of-concept) owns the rules of the trial and the
-> [M2 build plan](build-plan-m2.md#4-starting-the-catalog-part-of-the-trial)
-> owns the order of the start steps; this guide links to them and adds the
-> detail people and agents need to carry them out. It covers the **catalog part**
-> of the trial, which starts with milestone M2. The task part (M3) and the
-> presence part (M4) are added when those milestones are built.
+This guide is the how-to for the trial of Shinan on its own projects, on the
+Git-based catalog (v0.4.0,
+[plan §4.4](build-plan-git-catalog.md#44-restarting-the-trial)). The
+[roadmap](roadmap.md#4-proof-of-concept) owns the rules of the trial; this
+guide adds what people and agents do. It covers the **catalog part**, which
+restarts now after the pause for the Git rewrite (owner, GD-13). The task
+part (M3) and the presence part (M4) are added when they are built.
 
-Every path, tool name, command and limit here was checked against what M2
-built (`main` at `3d0bf3e`, 2026-11-19): the MCP server (M2-6), the skill and
-the **Set up OpenCode** page (M2-9), the catalog's limits (M2-4) and the
-operator guide (M2-12).
+Every path, command and page name here was checked against v0.4.0 as built
+and deployed on 2026-11-29 (Shinan `4af5fb1`,
+[infra/musashi#156](https://git.guneet.dev/infra/musashi/issues/156)) and
+OpenCode v2.3.0 on Daedalus.
 
 ## Contents
 
-1. [What the trial is](#1-what-the-trial-is)
-2. [Who takes part](#2-who-takes-part)
-3. [Starting the catalog part, step by step](#3-starting-the-catalog-part-step-by-step)
-4. [OpenCode configuration on Daedalus](#4-opencode-configuration-on-daedalus)
-5. [Seeding the trial entities](#5-seeding-the-trial-entities)
-6. [During the trial](#6-during-the-trial)
-7. [How the trial ends and is judged](#7-how-the-trial-ends-and-is-judged)
-8. [Appendix: draft of the `workspace` trial note](#appendix-draft-of-the-workspace-trial-note)
+1. [For Guneet](#1-for-guneet)
+2. [For agents: restarting](#2-for-agents-restarting)
+3. [The setup on Daedalus](#3-the-setup-on-daedalus)
+4. [Changing the trial catalog](#4-changing-the-trial-catalog)
+5. [During the trial](#5-during-the-trial)
+6. [How the trial ends](#6-how-the-trial-ends)
+7. [Appendix: drafts for the `workspace` repository](#appendix-drafts-for-the-workspace-repository)
 
-## 1. What the trial is
+## 1. For Guneet
 
-Shinan starts empty and is tried on real work while the `workspace` repository
-stays the source of truth for the catalog (decided,
-[D-018](decisions/D-018-start-empty-migrate-later.md)). The trial shows
-whether Shinan is ready to replace that repository; the owner judges this
-from the readiness criteria ([roadmap §5](roadmap.md#5-readiness-criteria)).
+### Before your agent starts (about 10 minutes)
 
-- **One workspace,** the trial workspace, holding only the catalog entities the
-  trial projects need (decided, owner, O-71,
-  [roadmap §4.3](roadmap.md#43-the-catalog-during-the-trial)).
-- **The catalog part starts with M2** and the trial widens at M3 (tasks) and
-  M4 (presence), as [roadmap §3.3](roadmap.md#33-build-milestones) says. The
-  trial's length (R1) counts from M4.
-- **Entries are a map, not a source.** Agents fill the trial catalog by
-  checking facts where they are owned, using `workspace` repository entries
-  only to find those places, and copy nothing (O-71 as amended by the owner
-  on 2026-11-18, [section 5](#5-seeding-the-trial-entities)).
-- **Both are kept in step.** When a trial entity's facts change, the agent
-  doing the work updates the `workspace` repository as today and also makes a
-  catalog proposal in Shinan (decided, owner, O-72). A weekly comparison
-  reports differences ([6.2](#62-the-weekly-comparison)).
-- **During the trial agents act on the `workspace` repository's version** when
-  the two disagree (proposed, [roadmap §4.3](roadmap.md#43-the-catalog-during-the-trial)).
+1. **Make a new token for OpenCode on Daedalus** (the setup command asks for
+   one, and the old one can't be shown again). In **Your agents**, on
+   OpenCode on Daedalus, choose **Replace token…** (sign in again if asked).
+   Keep the tab with the token open, and open **Set up this agent** from it.
+2. **Run the setup command on Daedalus,** as root, in a terminal (not an
+   agent session). First, so the clone lands on the data disk:
 
-## 2. Who takes part
+   ```sh
+   mkdir -p /mnt/projects/shinan-catalog && { [ -e ~/shinan-catalog ] || ln -s /mnt/projects/shinan-catalog ~/shinan-catalog; }
+   ```
 
-| Who                                                | Role in the trial                                                                                                                                                                                                                                                                                                  |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The owner (Guneet)                                 | The only member. Approves the deployment, makes the agent token, approves gated catalog proposals (`person/guneet`, the start-here document), spot-checks samples and judges readiness. Recurring trial work is capped at one hour a week (decided, owner, O-77, [roadmap §4.6](roadmap.md#46-running-the-trial)). |
-| OpenCode on Daedalus (`opencode-daedalus`)         | The only agent at trial start (decided, owner, M2-Q5). One full token made by hand. Every agent session started in a trial project's folder on Daedalus uses it ([section 4](#4-opencode-configuration-on-daedalus)).                                                                                              |
-| Trial projects: Shinan, mon and easyshell          | Decided (owner, O-70, [roadmap §4.2](roadmap.md#42-trial-projects)). Walls, and guneet.dev with Resume, are in reserve.                                                                                                                                                                                            |
-| `infra/musashi`, `infra/anzen`, `guneet/terraform` | Not trial projects; their machine and service entities are added only as far as the trial projects need them ([roadmap §4.2](roadmap.md#42-trial-projects)).                                                                                                                                                       |
+   Then copy step 2's command from **Set up this agent**, run it, and when it
+   asks, go back to the token tab, copy the token and paste it. It ends with
+   "Done. The catalog is in ~/shinan-catalog/main."
 
-Not taking part: other projects, other machines and other coding tools, and
-agent sessions on Daedalus started outside the trial folders (for example in
-`/root/shinan` or `~/workspace`). They carry on as today.
+3. **Check it:**
+   - in the same terminal, `git -C ~/shinan-catalog/main ls-remote origin`
+     lists `main` without asking for anything;
+   - in the browser, **Catalog → Recent changes** shows "Bring the catalog
+     over from Shinan 0.3 (revision 18)" by Shinan, pages read as before, and
+     none says "Catching up with the latest changes…".
+4. **When the coordinator confirms the trial's OpenCode files are updated**
+   ([3.2](#32-the-opencode-files); the coordinator applies that change, not
+   you), **tell your agent:** "The trial is back on: reload the `shinan`
+   skill and follow section 2 of Shinan's docs/trial.md." The paused trial
+   session in `/mnt/projects/shinan` can carry on, or start a new one there.
 
-## 3. Starting the catalog part, step by step
+### After your agent has redone the two pages (about 5 minutes)
 
-The steps follow [build plan M2 §4](build-plan-m2.md#4-starting-the-catalog-part-of-the-trial).
-**Owner** marks a step only the owner can do: a deployment approval, a secret,
-or a catalog approval. Agents prepare everything else.
+1. Open **Catalog → Recent changes.** Above the import you should see
+   Container registry and Start here, each by "guneet, through OpenCode on
+   Daedalus".
+2. Open **Settings › Security log.** It shows a **Catalog fetches** entry for
+   OpenCode on Daedalus (summarised hourly, so within an hour of the
+   agent's first fetch), and the agent's test push refused as "Push refused:
+   it held a secret".
+3. Open **Start here** and one page you know well (Musashi), and check they
+   read right.
 
-**Before step 1:** all M2 packages are merged; the M2 release is published
-and the deployment request M2-12 prepared is ready in `infra/musashi`.
+That's it. The weekly comparison starts again
+([5.2](#52-the-weekly-comparison)), and your trial time stays under an hour a
+week.
 
-1. **Owner: approve the M2 deployment** to Musashi
-   ([D-039](decisions/D-039-deploy-as-needed.md), [D-016](decisions/D-016-musashi-and-deployment-approval.md)),
-   through the request M2-12 prepares. An agent then verifies it as the
-   request says, including that `https://shinan.guneet.dev/skills/index.json`
-   answers without sign-in and `/mcp` refuses a request without a token.
-2. **Owner: make the agent and its token, and write the token file.** In
-   Shinan, signed in:
-   1. Open **Your agents** (`/account/agents`) and go to **Create a token by
-      hand**.
-   2. Choose the trial workspace and coding tool **OpenCode**, type the
-      machine **Daedalus** (the handle becomes `opencode-daedalus`) and access
-      **Full**. Leave **Name** empty to take the name the form suggests,
-      **OpenCode on Daedalus**. Select **Create token** and sign in again
-      when asked.
-   3. The token is shown once, with a link to **Set up OpenCode**
-      (`/account/agents/setup`). On Daedalus, as root, store it with the
-      command in [4.2](#42-the-token-file-owner), the same one that page
-      shows. Steps 3 and 4 of that page are replaced on Daedalus by
-      [4.3](#43-the-configuration-files) and [4.5](#45-checking-the-setup).
-      Do not paste the token into an agent session, an issue or any other
-      file.
+Never paste the token anywhere but the setup command's prompt: not into an
+agent session, an issue or a file. If it leaks, revoke it in **Your agents**
+([3.4](#34-if-the-token-leaks-or-the-trial-pauses)).
 
-   Agents never see, copy or relay the token
-   ([authentication requirement 3](agent-integrations.md#authentication-requirements)).
+## 2. For agents: restarting
 
-3. **Agent: write the three configuration files** of
-   [4.3](#43-the-configuration-files) and check them as [4.5](#45-checking-the-setup)
-   says. The agent may check the token file's permissions with `stat`, but
-   never reads it. Agent sessions on Daedalus run as root, so the file's
-   permissions do not stop an agent reading it; only the rule does
-   ([4.1](#41-where-the-files-go)).
-4. **Owner approves: `person/guneet`.** An agent proposes it (or the owner
-   writes it in the catalog): the person entity that owns every trial entity,
-   linked to the owner's member record, with responsibilities as prose and no
-   contact details ([catalog, person](catalog.md#person)). It is gated
-   ([catalog §8.2](catalog.md#82-no-catalog-approval)), so it
-   applies when the owner approves it. It comes first because every entity
-   names it as `owner`, and references must resolve.
-5. **Agents: seed the 17 trial entities** ([section 5](#5-seeding-the-trial-entities)).
-   These apply on their own (new entities and observed facts are not gated).
-6. **Owner: check the seeded entities, right after seeding** and before the
-   start-here document: read a few entities in the catalog and the **recent
-   changes** list, where every seeding proposal is listed with **Revert**.
-   This is the only review the seeded facts get before agents rely on them
-   (the strict setting is off, see below); it is part of the M2 milestone
-   review. The first accuracy sample is taken from the seeded entities too
-   ([6.4](#64-what-to-record)).
-7. **Owner approves: the start-here document.** An agent proposes it after
-   seeding (see below); the owner reads both paths in the catalog and approves
-   it. It has two paths
-   ([catalog §11](catalog.md#11-start-here)):
-   - **For agents:** the `workspace` repository's policies by URL, because
+Work from `/mnt/projects/shinan` (or a task worktree there), where the trial
+configuration loads the `shinan` skill. Load the skill first; it is the
+reference for reading and pushing the catalog. Never read, print or copy the
+token file.
+
+1. **Open the trial's tracking issue** in `guneet-xyz/shinan`, labelled
+   `trial`: one long-lived issue, with a comment per restart step and per
+   week ([5.2](#52-the-weekly-comparison)).
+2. **Check the setup and the push checks** ([3.3](#33-checks-after-the-setup),
+   the agent's part): the skill loads, `shinan.catalog` and `shinan.by`
+   answer, `ls-remote` works, a branch can be pushed and deleted, a fake
+   secret is refused, and a push over 64 MiB is refused with 413. Record
+   each result in the tracking issue.
+3. **Redo waiting proposal #8 (`service/container-registry`).** M2 held it
+   because the secret check flagged its pinned link to Shinan's decision
+   D-054 ([#157](https://github.com/guneet-xyz/shinan/issues/157), fixed in
+   GC-3a); v0.4.0 did not apply it (GD-12). Fetch, and check whether
+   `service/container-registry.md` is on `origin/main`:
+   - if not, seed it from its owning sources as [4.2](#42-how-each-fact-is-recorded)
+     says (its map entry is `catalog/services/container-registry.md` in the
+     `workspace` repository), and add the relations to it that other trial
+     pages left out because it was missing;
+   - if it is, recheck it the same way and record what changed.
+
+   Push it as the skill's `references/changing.md` says. Nothing is copied
+   from the old proposal or from memory: copying is not checking.
+
+4. **Redo waiting proposal #19 (Start here)** after #8, since its steps point
+   to the trial pages. Write `start-here.md` with the two paths of
+   [catalog §11](catalog.md#11-start-here):
+   - **for agents:** the `workspace` repository's policies by URL, because
      policies stay there during the trial (D-018): `AGENTS.md`,
      `docs/access-and-safety.md`, `docs/maintenance.md` and
      `docs/collaboration.md`; then the trial note
-     ([appendix](#appendix-draft-of-the-workspace-trial-note)); then how to
-     find context for a task in Shinan, and the lists of discrepancies and
-     known unknowns.
-   - **For people:** the three projects and their deployments, the three
-     machines, the services the projects depend on, and the owner, as entity
-     steps.
+     ([appendix A](#a-trial-note-in-docscollaborationmd)); then the lists
+     `discrepancies` and `known-unknowns`;
+   - **for people:** the three projects and their deployments, the three
+     machines, the services the projects depend on, and the owner.
 
-   Decided (owner, M2-Q11, [build plan §7.3](build-plan-m2.md#73-answers-on-the-trial-start-kit)):
-   the start-here document is written after seeding, with one approval.
-   Reason: its steps point to the trial entities, which must exist for
-   validation to pass.
+   Lists are `discrepancies`, `due-for-recheck`, `known-unknowns` or
+   `recent-changes`; the old `waiting-for-approval` list is gone and is
+   refused (`start-here-invalid`).
 
-8. **Agent: the trial note.** A `workspace` repository pull request, through
-   that repository's own workflow (a Forgejo issue, a task worktree and
-   review), adds the catalog part of the trial note and records the
-   configuration files in the Daedalus machine entry. The draft is in the
-   [appendix](#appendix-draft-of-the-workspace-trial-note). The owner reviewing
-   it is recommended, because it changes what agents do; merging it needs no
-   deployment approval.
-9. **From then on:** [section 6](#6-during-the-trial).
+5. **Tell the owner** the two pages are pushed, with `main`'s commit, so they
+   can do [the second part of section 1](#after-your-agent-has-redone-the-two-pages-about-5-minutes).
+6. **Open the `workspace` repository PR** for the trial note and the Daedalus
+   entry ([appendix](#appendix-drafts-for-the-workspace-repository)), through
+   that repository's own workflow (a Forgejo issue, a task worktree, review).
+   The owner reviewing it is recommended; merging it needs no deployment
+   approval.
+7. **Take the first R6 sample** in the first week
+   ([5.4](#54-what-to-record)): 30 facts rechecked at their owning sources,
+   from the seeded pages.
 
-**The strict setting at trial start: off** (decided, owner, 2026-11-19,
-M2-Q13, [build plan §7.3](build-plan-m2.md#73-answers-on-the-trial-start-kit)).
-The strict setting
-(workspace settings, **Catalog settings**; off by default) holds every agent
-proposal that is more than a recheck for catalog approval
-([catalog §8.2](catalog.md#82-no-catalog-approval)). The owner
-decided that only gated changes need approval from the start of the trial,
-switching to strict if accuracy slips (O-3, R6), so the trial starts with it
-off. The seeded entities are still reviewed: in step 6, right after seeding,
-the owner reads them in the catalog, where **recent changes** lists every proposal that applied on its
-own, with **Revert**. Leaving it off also keeps seeding moving without the
-owner. Turning it on just for seeding would be the other choice: each seeding
-session's proposals would then wait, and the owner would clear them with bulk
-approval (at most 50 at a time) before the next session, whose relations
-point to them. That adds an owner step between sessions and is not needed
-while O-3 stands, which is why the owner chose off. A bad seeding run still reaches strict early: the first R6
-sample comes from the seeded entities ([6.4](#64-what-to-record)), and a
-slip there is O-3's signal to switch it on.
+## 3. The setup on Daedalus
 
-## 4. OpenCode configuration on Daedalus
+Decided (owner, M2-Q3, implementing O-38): Shinan is enabled for the trial
+projects only, by OpenCode files in their folders. What changed with the
+Git-based catalog (D-059, D-063): agents read and change the catalog in a Git
+clone, with the `shinan` skill, instead of through MCP.
 
-Decided (owner, M2-Q3, implementing O-38): Shinan's MCP server and skill are
-enabled by machine-level OpenCode configuration on Daedalus, scoped to the
-trial projects' folders, with the token in a root-only file. Nothing is
-committed to any repository, and nothing to mon or easyshell. How the scoping
-works is in [build plan M2-13](build-plan-m2.md#313-m2-13-trial-start-kit).
+### 3.1 What is where
 
-### 4.1 Where the files go
+| What                               | Where                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The token                          | `/root/.config/shinan/token`, `0600` in a `0700` folder, written by the setup command                                                                                                                               |
+| The clone                          | `/mnt/projects/shinan-catalog/main`, reached as `~/shinan-catalog/main` (`/root/shinan-catalog` is a link to `/mnt/projects/shinan-catalog`); agents' worktrees go beside it, `/mnt/projects/shinan-catalog/<task>` |
+| Git's credential helper            | In the clone's own configuration (`.git/config`), only for `https://shinan.guneet.dev`, written by the setup command                                                                                                |
+| `shinan.catalog`, `shinan.by`      | Root's global Git configuration: the clone's folder, and `guneet via opencode-daedalus`                                                                                                                             |
+| The skill, for trial projects only | `/mnt/projects/shinan/opencode.jsonc`, `/mnt/projects/mon/opencode.jsonc`, `/mnt/projects/easyshell/opencode.jsonc` ([3.2](#32-the-opencode-files))                                                                 |
 
-| File                                     | Covers                                                                                              |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `/mnt/projects/shinan/opencode.jsonc`    | Shinan's task worktrees (`/mnt/projects/shinan/<issue>-<slug>`) and sessions started in that folder |
-| `/mnt/projects/mon/opencode.jsonc`       | mon's clone (`/mnt/projects/mon/mon`), its task worktrees and sessions started in that folder       |
-| `/mnt/projects/easyshell/opencode.jsonc` | easyshell's task worktrees and sessions started in that folder                                      |
-| `/root/.config/shinan/token`             | The token, root only (`0600` in a `0700` folder), written by the owner                              |
+Only one thing differs from the generic **Set up an agent** page: the clone's
+folder. The page's command clones into `~/shinan-catalog/main`; on Daedalus,
+agents' work belongs on the data disk under `/mnt/projects/<project>/<task>`,
+so `~/shinan-catalog` is made a link to `/mnt/projects/shinan-catalog` first
+(section 1, step 2). The command itself is not copied here: it is the page's,
+built and tested in `@shinan/skill/setup`
+([agent integrations](agent-integrations.md#setting-up-an-agent-with-a-hand-made-token)),
+and has already changed once.
 
-OpenCode merges every `opencode.json(c)` from the session's folder up to the
-filesystem root on top of the global configuration
-([OpenCode config](https://opencode.ai/docs/config)), so each file reaches
-every session below its folder and nothing else. Sessions started elsewhere,
-including the canonical checkout `/root/shinan`, do not get Shinan. Trial work
-therefore starts in `/mnt/projects/<project>` or a task worktree there, which
-is already Daedalus's convention.
+The page's step 3 (merging the skill into the global OpenCode config) is also
+replaced on Daedalus by the three folder files of 3.2, so that only trial
+projects get the skill (O-38).
 
 "Root only" protects the token from other users, not from agents: agent
-sessions on Daedalus run as root, so an agent could read the file. Only the
-rule stops it (never read, print or copy the token; the skill and the trial
-note say so), and revocation is the remedy if it is broken
-([4.6](#46-if-the-token-leaks-or-the-trial-pauses)). The plugin (M4) moves
-the token to the machine's credential store where possible
-([build plan M2, risks](build-plan-m2.md#5-risks-and-the-hardest-design-points)).
+sessions on Daedalus run as root. The skill's rule is the real control (never
+read, print or copy the token); OpenCode's policies in 3.2 are a backstop,
+and revocation is the remedy.
 
-### 4.2 The token file (owner)
+### 3.2 The OpenCode files
 
-As root on Daedalus, in a terminal (not an agent session), run this, then paste
-the token and press Enter. Nothing is shown while you paste. It is the command
-the **Set up OpenCode** page shows (M2-9, [#119](https://github.com/guneet-xyz/shinan/pull/119);
-final form from [#122](https://github.com/guneet-xyz/shinan/pull/122)); as
-root, `~/.config/shinan/token` is `/root/.config/shinan/token`.
+The three files today (M2) hold the catalog's MCP server and the skill. The
+catalog's MCP tools are gone in v0.4.0 (D-063). `/mcp` itself stays, with one
+tool, `workspace_context`, for M3's tasks
+([plan §2.13](build-plan-git-catalog.md#213-mcp-after-this-change)); the
+trial does not use it until M3, so the entry goes (plan §2.12, step 5).
 
-```sh
-bash -c 'umask 077; mkdir -p ~/.config/shinan && chmod 700 ~/.config/shinan && IFS= read -rs t && : > ~/.config/shinan/token && chmod 600 ~/.config/shinan/token && printf "%s\n" "$t" > ~/.config/shinan/token'
-```
-
-- It runs in bash whatever shell it is pasted into, so a shell without
-  `read -s` never reads the pasted token as a command or keeps it in its
-  history.
-- The token is read without echo, so it is not on screen, in scrollback or
-  terminal logs; `printf` is a bash builtin, so it is never on a command line
-  or in the process list.
-- The folder ends at 700 and the file at 600 even if they existed before; the
-  file is emptied and locked down before the token is written, and ends with
-  one newline, which OpenCode drops (4.4).
-
-Agent integrations explains the reasons
-([Setting up OpenCode](agent-integrations.md#setting-up-an-agent-with-a-hand-made-token)).
-Then check, without printing the token:
-
-```sh
-stat -c '%a %U %n' /root/.config/shinan /root/.config/shinan/token
-grep -cxE 'shinan_agent_[A-Za-z0-9]{43}' /root/.config/shinan/token
-```
-
-The first command shows `700 root` and `600 root`; the second prints `1`: an
-agent token is `shinan_agent_` followed by 43 letters and digits, 56
-characters in all ([identity §7.4](identity.md#74-handling)). If a token is
-ever replaced, the same command overwrites the file; OpenCode uses the new
-token on its next connection, and `opencode reload` forces it.
-
-### 4.3 The configuration files
-
-The same content in all three files:
+**The coordinator applies this change after this guide is merged,** and
+tells the owner (section 1, step 4). These files are outside every
+repository; the owner and agents do not edit them themselves. The same new
+content goes in all three files:
 
 ```jsonc
-// Shinan trial: Shinan's MCP server and skill for this project's folder only.
+// Shinan trial: Shinan's skill for this project's folder only.
 // Owned by docs/trial.md in guneet-xyz/shinan; recorded in the workspace
-// repository's Daedalus entry. The token is read from a root-only file; never
-// write it here.
+// repository's Daedalus entry. Agents reach the catalog through Git, with
+// the credential helper in the clone; never put the token here.
 {
   "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "servers": {
-      "shinan": {
-        "type": "remote",
-        "url": "https://shinan.guneet.dev/mcp",
-        "oauth": false,
-        "headers": {
-          "Authorization": "Bearer {file:/root/.config/shinan/token}",
-        },
-      },
-    },
-  },
   "skills": ["https://shinan.guneet.dev/skills/"],
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "read:/root/.config/shinan/*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "external_directory:/root/.config/shinan*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*.config/shinan*",
+      "effect": "deny",
+    },
+  ],
 }
 ```
 
-- `mcp.servers` is OpenCode V2's shape; V2 does not put server names directly
-  under `mcp` ([MCP servers](https://opencode.ai/docs/mcp-servers)).
-- `oauth: false`, because Shinan has no MCP OAuth in the first version
-  (decided, owner, NO-1); the token is the only credential.
-- No `protocol` setting (proposed). Shinan's MCP server accepts exactly two
-  protocol revisions, 2026-07-28 and 2025-11-25
-  ([architecture §8.1](architecture.md#81-mcp-server); M2-6,
-  [PR #115](https://github.com/guneet-xyz/shinan/pull/115)). M2-6 checked
-  both with OpenCode v2.3.0 against a local server: the default (`legacy`)
-  connects over 2025-11-25, and `"protocol": "auto"` connects over 2026-07-28
-  (through `server/discover`); both call the tools. Reason for the default:
-  one setting fewer, and nothing the trial uses needs 2026-07-28. Adding
-  `"protocol": "auto"` later changes nothing else.
-- The comment does not contain a file reference on purpose, so nothing in it
-  is ever substituted.
-- This is the **Set up OpenCode** page's configuration with this
-  installation's address, plus the comment. The page writes the token path
-  as `~/.config/shinan/token`; the absolute path here is the same file for
-  root and does not depend on whose home OpenCode resolves.
-- The endpoint is `https://<installation>/mcp` (M2-6,
-  [#115](https://github.com/guneet-xyz/shinan/pull/115) and
-  [#122](https://github.com/guneet-xyz/shinan/pull/122)). Its tools appear
-  as `shinan_<tool>`, or as `tools.shinan.<tool>` under OpenCode's Code Mode:
-  - read (any token): `workspace_context`, `search_catalog`, `get_entity`,
-    `catalog_lists`, `get_catalog_proposal`;
-  - write (a full token): `propose_catalog_change`, `record_fact_check`,
-    `withdraw_catalog_proposal`, `comment_on_catalog_proposal`.
-- The skill catalog is `https://<installation>/skills/`, served without
-  sign-in with its `index.json` ([D-056](decisions/D-056-public-skill-path.md));
-  it holds one skill, ID **`shinan`** (M2-9,
-  [#119](https://github.com/guneet-xyz/shinan/pull/119)).
+As a change to each of the three files (the record of what changed):
 
-### 4.4 OpenCode behaviour this relies on
+```diff
+-// Shinan trial: Shinan's MCP server and skill for this project's folder only.
++// Shinan trial: Shinan's skill for this project's folder only.
+ // Owned by docs/trial.md in guneet-xyz/shinan; recorded in the workspace
+-// repository's Daedalus entry. The token is read from a root-only file; never
+-// write it here.
++// repository's Daedalus entry. Agents reach the catalog through Git, with
++// the credential helper in the clone; never put the token here.
+ {
+   "$schema": "https://opencode.ai/config.json",
+-  "mcp": {
+-    "servers": {
+-      "shinan": {
+-        "type": "remote",
+-        "url": "https://shinan.guneet.dev/mcp",
+-        "oauth": false,
+-        "headers": {
+-          "Authorization": "Bearer {file:/root/.config/shinan/token}",
+-        },
+-      },
+-    },
+-  },
+   "skills": ["https://shinan.guneet.dev/skills/"],
++  "policies": [
++    {
++      "action": "tool.use",
++      "resource": "read:/root/.config/shinan/*",
++      "effect": "deny",
++    },
++    {
++      "action": "tool.use",
++      "resource": "external_directory:/root/.config/shinan*",
++      "effect": "deny",
++    },
++    {
++      "action": "tool.use",
++      "resource": "shell:*.config/shinan*",
++      "effect": "deny",
++    },
++  ],
+ }
+```
 
-Checked on **2026-11-18** with OpenCode **v2.3.0** on Daedalus, against its
-[config](https://opencode.ai/docs/config),
-[MCP servers](https://opencode.ai/docs/mcp-servers) and
-[skills](https://opencode.ai/docs/skills) documentation, and by a local test:
-a throwaway server on `127.0.0.1` that recorded the `Authorization` header it
-received, with a dummy value in a test file (no real token was used).
+- **The skill** loads from `https://shinan.guneet.dev/skills/`, unchanged;
+  OpenCode fetches the new version by itself, since the version is a hash of
+  the files.
+- **The policies** are a backstop that keeps OpenCode's tools away from the
+  token's folder: its `read` tool, its `grep` and other tools that reach
+  outside the project (through the `external_directory` check), and shell
+  commands that name `.config/shinan`. OpenCode applies policies after every
+  agent's own rules and saved approvals, so an agent that allows everything
+  (Daedalus has a global one) cannot override them, unlike a `permissions`
+  rule. The paths are absolute, as tested. Checked by the reviewer of #217
+  with OpenCode v2.3.0, with the paths pointed at a scratch folder: `read`,
+  `grep`, `head <file>` and `cd /root && head <relative path>` were all
+  refused ("Blocked by configuration policy"); `opencode debug config` loads
+  the file. **The shell check is best effort:** OpenCode's scanner reads
+  command text, and a command that builds the path some other way can still
+  reach the file. The skill's rule is the real control.
+- **Scope** is as before: OpenCode merges every `opencode.json(c)` from the
+  session's folder up to the root, so each file reaches every session below
+  its folder and nothing else. Sessions in `/root/shinan`, `~/workspace` or
+  other projects do not get the skill or the policies.
 
-| Behaviour                                                                                                                                                                                     | How it was checked                                                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `{file:…}` is substituted **inside a longer string**: `"Bearer {file:/path}"` sent `Bearer <file contents>`. The plan's fallback (the file holding `Bearer …`) also works, and is not needed. | Test. The docs say references go "inside JSON strings" and show `"Bearer {env:MCP_API_KEY}"` for environment variables, but show `{file:…}` only as a whole value. |
-| The file's trailing newline is dropped.                                                                                                                                                       | Test: a file written with `printf '%s\n'` gave a header with no newline.                                                                                           |
-| A missing file is replaced by an empty string, so the header becomes `Bearer ` and Shinan refuses the request.                                                                                | Docs ("If the file does not exist, it will be replaced with an empty string").                                                                                     |
-| A file above a Git checkout applies to sessions in the checkout and in the folder itself, and not to a sibling folder.                                                                        | Test: the server was listed from `<folder>/repo` and `<folder>`, and not from a sibling folder.                                                                    |
-| `skills` arrays from every configuration file are combined, so the global `~/workspace/.opencode/skills` entry stays.                                                                         | Docs (skills, "Sources").                                                                                                                                          |
-| `opencode debug config` shows the `Authorization` header as `***`.                                                                                                                            | Test.                                                                                                                                                              |
-| After the token file changes, the next connection uses the new value; `opencode reload` reloads configuration explicitly.                                                                     | Test.                                                                                                                                                              |
-| The first `opencode mcp list` in a folder OpenCode has not loaded yet can print "No MCP servers configured"; a second run a few seconds later shows the server.                               | Test (both with the background service and `--standalone`).                                                                                                        |
+### 3.3 Checks after the setup
 
-### 4.5 Checking the setup
+From v0.4.0's deployment record
+([infra/musashi#156](https://git.guneet.dev/infra/musashi/issues/156),
+"For the owner"), split between the owner and the agent so that none is
+dropped.
 
-From each folder below, run `opencode mcp list` (twice if the first run says
-"No MCP servers configured", see 4.4):
+**The owner's** (section 1, step 3), as root in a terminal on Daedalus, and
+in the browser:
 
-| Folder                                                    | Expected              |
-| --------------------------------------------------------- | --------------------- |
-| A Shinan task worktree, `/mnt/projects/shinan/<task>`     | `✓ shinan  connected` |
-| `/mnt/projects/mon/mon`                                   | `✓ shinan  connected` |
-| `/mnt/projects/easyshell` (or a task worktree there)      | `✓ shinan  connected` |
-| `/root`, `/root/shinan`, `/root/workspace`                | `shinan` not listed   |
-| Another project's folder, such as `/mnt/projects/musashi` | `shinan` not listed   |
+1. **Fetching works through the helper:**
 
-Then, from a trial folder, an agent session loads the `shinan` skill and
-calls `workspace_context`; the answer names the agent `opencode-daedalus`
-(OpenCode on Daedalus) and the trial workspace. Record the
-results in [#93](https://github.com/guneet-xyz/shinan/issues/93).
+   ```sh
+   git -C ~/shinan-catalog/main ls-remote origin
+   ```
 
-### 4.6 If the token leaks or the trial pauses
+   It lists `HEAD` and `refs/heads/main` (at the import, or later once agents
+   push) without asking for a password.
 
-The owner revokes the token in Your agents; it stops working at once
-([identity §7.5](identity.md#75-revocation)). To switch Shinan off for the
-trial folders without deleting anything, set `"disabled": true` on the
-`shinan` server in the three files, or remove them. A leaked token is a pause
-condition ([roadmap §4.6](roadmap.md#46-running-the-trial), RM-10).
+2. **The browser:** **Catalog → Recent changes** shows "Bring the catalog
+   over from Shinan 0.3 (revision 18)" by Shinan; pages read as before; none
+   says "Catching up with the latest changes…". After the agent's checks,
+   **Settings › Security log** shows **Catalog fetches** for OpenCode on
+   Daedalus (summarised hourly) and "Push refused: it held a secret".
 
-## 5. Seeding the trial entities
+**The agent's** (section 2, step 2), from a session in `/mnt/projects/shinan`,
+each result recorded in the tracking issue. Each check uses a throwaway
+branch in a worktree beside the clone, and removes it.
 
-### 5.1 The entities
+1. **The setup:** the `shinan` skill loads;
+   `git config --global --get shinan.catalog` prints the clone's folder and
+   `git config --global --get shinan.by` prints `guneet via opencode-daedalus`;
+   from `/root` or another project's folder, `opencode debug config` shows no
+   Shinan skill.
+2. **Fetching:** in the clone, `GIT_TERMINAL_PROMPT=0 git ls-remote origin`
+   lists `main`.
+3. **A branch is pushed and deleted:**
+
+   ```sh
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
+   git worktree add -q -b trial-check ../trial-check origin/main && cd ../trial-check
+   echo "A check of the trial's setup, deleted at once." > trial-check.txt
+   git add trial-check.txt && git commit -qm "Check that a branch can be pushed and deleted"
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/trial-check
+   GIT_TERMINAL_PROMPT=0 git push origin --delete trial-check
+   ```
+
+   Git prints `* [new branch]`, then `- [deleted]`. (Shinan adds `remote:`
+   lines to an accepted push only when there are warnings.)
+
+4. **A secret is refused,** with a fake private key made up on the spot (no
+   real key):
+
+   ```sh
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
+   git worktree add -q -b secret-check ../secret-check origin/main && cd ../secret-check
+   printf -- '-----BEGIN %s PRIVATE KEY-----\n%s\n-----END %s PRIVATE KEY-----\n' OPENSSH "$(head -c 300 /dev/urandom | base64 -w0)" OPENSSH > secret-check.txt
+   git add secret-check.txt && git commit -qm "Check that Shinan refuses a secret"
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/secret-check
+   ```
+
+   The push fails with "Shinan refused this push. Nothing was changed.", and
+   a line with `secret` and "looks like a private key (value not shown;
+   fingerprint sha256:…)".
+
+5. **A push over 64 MiB is refused** before Shinan reads it:
+
+   ```sh
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
+   git worktree add -q -b size-check ../size-check origin/main && cd ../size-check
+   head -c 70M /dev/urandom > size-check.bin
+   git add size-check.bin && git commit -qm "Check that Shinan refuses a push over 64 MiB"
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/size-check
+   ```
+
+   The push fails with HTTP 413 (Git prints `RPC failed; HTTP 413`).
+
+Then remove the three worktrees and their branches:
+
+```sh
+cd "$(git config --global --get shinan.catalog)"
+for b in trial-check secret-check size-check; do git worktree remove --force ../$b && git branch -D $b; done
+```
+
+### 3.4 If the token leaks or the trial pauses
+
+The owner revokes the token in **Your agents**; it stops working at once
+([identity §7.5](identity.md#75-revocation)), and Git then fails with
+"Authentication failed" instead of asking for a password. To switch Shinan
+off for the trial folders without deleting anything, remove the `skills`
+entry from the three files of 3.2. A leaked token is a pause condition
+([roadmap §4.6](roadmap.md#46-running-the-trial), RM-10).
+
+## 4. Changing the trial catalog
+
+### 4.1 The trial pages
 
 Decided (owner, O-71, widened by M2-Q9 on 2026-11-18,
-[roadmap §4.3](roadmap.md#43-the-catalog-during-the-trial),
-[build plan §7.3](build-plan-m2.md#73-answers-on-the-trial-start-kit)): 17
-entities. The map entry is the `workspace` repository file an agent reads to
-find the owning sources. The four deployment services have no entry of their
-own there; their map is the deployment part of the project entry, which links
-the owning stack documentation in `infra/musashi` (and `infra/anzen` for mon's
-agents).
+[roadmap §4.3](roadmap.md#43-the-catalog-during-the-trial)): 17 entities,
+plus `person/guneet`, who owns them. The map entry is the `workspace`
+repository file an agent reads to find the owning sources; the four
+deployment services have none of their own, so their map is the project
+entry's deployment part.
 
-| Entity                       | Map entry in the `workspace` repository                                 | Seeding session |
-| ---------------------------- | ----------------------------------------------------------------------- | --------------- |
-| `machine/musashi`            | `catalog/machines/musashi.md`                                           | 1. Machines     |
-| `machine/anzen`              | `catalog/machines/anzen.md`                                             | 1. Machines     |
-| `machine/daedalus`           | `catalog/machines/daedalus.md`                                          | 1. Machines     |
-| `service/ingress`            | `catalog/services/ingress.md`                                           | 2. Services     |
-| `service/container-registry` | `catalog/services/container-registry.md`                                | 2. Services     |
-| `service/cloudflare-dns`     | `catalog/services/cloudflare-dns.md`                                    | 2. Services     |
-| `service/obscuro`            | `catalog/services/obscuro.md`                                           | 2. Services     |
-| `service/email`              | `catalog/services/email.md`                                             | 2. Services     |
-| `service/forgejo`            | `catalog/services/forgejo.md`                                           | 2. Services     |
-| `service/monitoring`         | `catalog/services/monitoring.md`                                        | 2. Services     |
-| `service/shinan`             | `catalog/projects/shinan.md`, "Deployment"                              | 3. Deployments  |
-| `service/mon-private`        | `catalog/projects/mon.md`, private board                                | 3. Deployments  |
-| `service/mon-public`         | `catalog/projects/mon.md`, public board                                 | 3. Deployments  |
-| `service/easyshell`          | `catalog/projects/easyshell.md`, "Deployment and cross-project context" | 3. Deployments  |
-| `project/shinan`             | `catalog/projects/shinan.md`                                            | 4. Projects     |
-| `project/mon`                | `catalog/projects/mon.md`                                               | 4. Projects     |
-| `project/easyshell`          | `catalog/projects/easyshell.md`                                         | 4. Projects     |
+| Page                         | Map entry in the `workspace` repository                                 |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| `machine/musashi`            | `catalog/machines/musashi.md`                                           |
+| `machine/anzen`              | `catalog/machines/anzen.md`                                             |
+| `machine/daedalus`           | `catalog/machines/daedalus.md`                                          |
+| `service/ingress`            | `catalog/services/ingress.md`                                           |
+| `service/container-registry` | `catalog/services/container-registry.md`                                |
+| `service/cloudflare-dns`     | `catalog/services/cloudflare-dns.md`                                    |
+| `service/obscuro`            | `catalog/services/obscuro.md`                                           |
+| `service/email`              | `catalog/services/email.md`                                             |
+| `service/forgejo`            | `catalog/services/forgejo.md`                                           |
+| `service/monitoring`         | `catalog/services/monitoring.md`                                        |
+| `service/shinan`             | `catalog/projects/shinan.md`, "Deployment"                              |
+| `service/mon-private`        | `catalog/projects/mon.md`, private board                                |
+| `service/mon-public`         | `catalog/projects/mon.md`, public board                                 |
+| `service/easyshell`          | `catalog/projects/easyshell.md`, "Deployment and cross-project context" |
+| `project/shinan`             | `catalog/projects/shinan.md`                                            |
+| `project/mon`                | `catalog/projects/mon.md`                                               |
+| `project/easyshell`          | `catalog/projects/easyshell.md`                                         |
 
-Rechecked against the `workspace` repository at `e3daaba` (2026-11-19, read
-only): the 13 map entries exist and are all `active`, the other entries there
-are outside the trial, and the four deployments still have no entry of their
-own, so their map stays the project entries' deployment parts. Seeding reads
-the entries again at the `origin/main` of the day (5.3).
+Adding more pages needs the owner (O-71, M2-Q9).
 
-Every entity has `owner: person/guneet` and keeps the entry's status
-(`active`). The old IDs (`musashi`, `shinan` and so on) are not added as
-aliases, because these are not imports. Deployment facts (version, endpoint,
-where it runs) go only on the deployment services; each project `provides`
-its deployment services (O-16, [catalog, service](catalog.md#service)).
+### 4.2 How each fact is recorded
 
-### 5.2 Sessions and order
+The skill (`references/facts.md` and `references/changing.md`) is the
+reference; the trial adds these rules:
 
-**Proposed:** four agent sessions, one per group, run in the order of the
-table, each started from `/mnt/projects/shinan` (so it has Shinan) with the
-issue for its group. Reason: relations point from projects to services and
-machines, and from services to machines and other services, and their targets
-must exist first ([catalog §8.3](catalog.md#83-validation-on-push)); a group per
-session keeps each session's context small (build plan, risks: seeding cost).
-Each session reads the skill before starting.
-
-### 5.3 How each fact is recorded
-
-The rules are the build plan's ([M2 §4, step 4](build-plan-m2.md#4-starting-the-catalog-part-of-the-trial))
-and the catalog's ([§4](catalog.md#4-facts), [§13](catalog.md#13-mapping-from-the-workspace-repositorys-catalog));
-as a procedure, for each entity:
-
-1. **Read the map entry** at the current `origin/main` of the `workspace`
-   repository and note its revision. Use it only to find owning sources: the
-   linked repositories, stack READMEs, issues and documented observations.
-2. **Check each fact at its owning source,** within the agent's existing
-   access: read the repository or its README, the infrastructure
-   repository's stack documentation, the git host, a public HTTPS request, a
-   public DNS query. Record it as `observed` (or `intended`, when the source
-   states intent, such as a Compose file pinned to a revision) in a fact check
-   with the real check time, a narrow scope and the source
-   ([catalog §4.5](catalog.md#45-fact-checks)).
-3. **Pointers** (repository URLs, issue trackers, documentation links, IDs)
-   are checked by opening them, which makes them ordinary `observed` facts.
-   Nothing is copied from the entry; a pointer the agent cannot open is
-   `unknown` (decided, owner, M2-Q10). Reason: every trial pointer is a link an
-   agent can normally open, so checking costs little and gives real check
-   times. Validation is unchanged: `checked: null` and `by: unknown` are only
-   for imports ([catalog §8.3](catalog.md#83-validation-on-push)), which trial
-   entities are not.
-4. **What cannot be checked within existing access is `unknown`**
-   ([catalog §4.8](catalog.md#48-unknowns)), with a short note of why.
-   Seeding never widens access (P6): no new SSH connections, no scanning, no
-   new logins or credentials. A fact whose only evidence is the map entry's
-   own prose, with no owning source the agent can read, is `unknown`.
-5. **No secrets.** Only where a secret lives, as a `secrets-in` relation to
+1. **Entries are a map, not a source.** Read the map entry at the current
+   `origin/main` of the `workspace` repository, note its revision, and use
+   it only to find owning sources (O-71 as amended, M2-Q10).
+2. **Check each fact at its owning source,** within existing access: the
+   repository or its README, the infrastructure repository's stack
+   documentation, the git host, a public HTTPS request, a public DNS query.
+   Pointers (repository URLs, documentation links, IDs) are checked by
+   opening them. A fact you cannot check within existing access is
+   `unknown`, with a note why; never widen access (P6): no new SSH
+   connections, scanning, logins or credentials.
+3. **Fact checks by hand:** `checked` is the real time of the check, never
+   rounded; `by` is `guneet via opencode-daedalus` (from `shinan.by`), and
+   Shinan refuses a fact check that names anyone but the agent that first
+   pushed it (D-066).
+4. **No secrets.** Only where a secret lives, as a `secrets-in` relation to
    `service/obscuro` with the namespace as its `item`
    ([catalog §7.2](catalog.md#72-where-secrets-live)). Tailnet addresses and
-   SSH host-key fingerprints are not secrets and may be facts.
-6. **Relations only between trial entities.** Relations to entities outside
-   the 17 (for example `configured-by project/musashi`, or `on-network
-service/tailscale`) are not written, because their targets do not exist.
-   The body says it in prose with a link to the owning repository, and the
-   session lists them in its report. Adding more entities needs the owner
-   (O-71 and M2-Q9 fixed the list).
-7. **Dated history stays in the body**; current-state claims become facts
-   ([catalog §2.5](catalog.md#25-body)).
-8. **No `imported_from`:** trial entities are not imports.
-9. **Propose** through `propose_catalog_change` with an explanation naming the map entry's path and revision, and
-   check the answer: applied, or waiting for approval and why. A validation
-   warning (for example a secret-looking value) holds the proposal for the
-   owner; fix the cause rather than asking for approval where possible.
+   SSH host-key fingerprints are not secrets.
+5. **Relations only between trial pages.** A relation to something outside
+   the 17 is written in the body as prose with a link to the owning
+   repository, and listed in the session's report.
+6. **Dated history stays in the body;** current-state claims become facts
+   ([catalog §2.5](catalog.md#25-body)). No `imported_from`: trial pages are
+   not imports.
+7. **Push** with a commit message naming the map entry's path and revision.
+   If Shinan refuses the push, do what the output's last lines say; the
+   skill's `references/changing.md` explains every refusal code and what to
+   do. A warning (such as a secret-looking value) does not block: fix the
+   cause if it is yours.
 
-Each session ends with a short report in its issue: the entities created, the
+Each session ends with a short report in its issue: the pages changed, the
 facts recorded as `unknown` and why, the relations left out, and anything in
 the map entry that the owning source contradicted (a trial finding,
-[6.3](#63-trial-findings)).
+[5.3](#53-trial-findings)).
 
-### 5.4 Limits an agent may hit
+## 5. During the trial
 
-As built in M2 (catalog §8 and the [operator guide](operator-guide.md#agents-the-catalog-repository-tokens-mcp-and-the-skill)).
-Seeding 17 entities, one proposal or a few per entity, stays far below all of
-them; they matter for a session that tries to do everything in one call.
+### 5.1 Keeping both in step
 
-| Limit                                                                                                                                                                                                                     | What happens                                                                                                                     | What the agent does                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| One proposal: at most 50 operations naming at most 100 facts, an explanation of 4,000 characters, 256 KiB                                                                                                                 | Refused before anything is stored                                                                                                | Split the change into several proposals (for example one per entity)              |
-| A proposal that takes more than 20 seconds to apply                                                                                                                                                                       | Stopped; error `invalid-input`, rule `too-complex`                                                                               | Split it                                                                          |
-| 60 catalog proposals (and 60 comments) per agent in 10 minutes                                                                                                                                                            | Tool error `busy`, with `retry_after_seconds`                                                                                    | Send the same call, with the **same idempotency key**, after that many seconds    |
-| Other proposals for the workspace are being applied                                                                                                                                                                       | Tool error `busy` ("send this one again in a few seconds")                                                                       | The same: same key, after `retry_after_seconds`                                   |
-| 300 MCP requests a minute per address (shared with `/api` from that address) and 600 per token. Every session on Daedalus comes from one address, so **300 a minute across all trial sessions** is the trial's real limit | HTTP 429, "Too many attempts. Wait a minute and try again.", with `Retry-After` giving the seconds left in the minute (up to 60) | Wait that long (up to a minute) before calling again; calling at once fails again |
-| 8 requests in flight per token, 16 per address                                                                                                                                                                            | HTTP 429 with `Retry-After: 1`, before the body is read                                                                          | Call again after a second; in practice only many parallel tool calls reach it     |
-| A catalog of at most 20,000 documents and 50 MiB of text                                                                                                                                                                  | Error `catalog-full`                                                                                                             | Not reachable by the trial catalog                                                |
+Decided (owner, O-72, a "catalog proposal" read as a push since D-060): when
+an agent updates a trial page's entry in the `workspace` repository, it also
+pushes the same change to Shinan's catalog, checked the same way, within two
+days (the R7 window). Agents in trial folders are told this by the trial
+note; agents elsewhere are not, so the weekly comparison catches what they
+change. Where the two disagree, agents act on the `workspace` repository's
+version ([roadmap §4.3](roadmap.md#43-the-catalog-during-the-trial)).
 
-For either 429, OpenCode retries twice (after 250 ms and 1 s) only while
-connecting and listing tools; a **tool call** that gets 429 fails at once,
-and the agent sees the error and decides when to call again
-([operator guide](operator-guide.md#agents-the-catalog-repository-tokens-mcp-and-the-skill)).
-The skill tells agents how to handle `busy`
-(`references/changing.md` in [`packages/skill`](../packages/skill/skill/shinan/)).
-A `busy` error or a 429 is not a trial finding by itself; repeated ones that
-block work are.
+### 5.2 The weekly comparison
 
-## 6. During the trial
+Once a week, by an agent session in `/mnt/projects/shinan`:
 
-### 6.1 Keeping both in step
+1. Take a sample of trial pages, and the `workspace` commits since last week
+   that touch their map entries.
+2. Compare the clone's `origin/main` with the `workspace` repository's
+   `origin/main` (both fetched, revisions noted), page by page for the sample.
+3. Note each difference, and whether Shinan got the matching push within two
+   days (matched, late or missing); push what is missing, checked at the
+   owning source.
+4. Recheck where the two disagree and fix it where the evidence shows the
+   error (Shinan, or a `workspace` PR); file a finding for each.
+5. Add one comment to the tracking issue: both revisions, the counts, the
+   differences and the findings.
 
-Decided (owner, O-72): when an agent updates a trial entity's entry in the
-`workspace` repository, it also makes a catalog proposal in Shinan with the
-same change, checked the same way, within two days (the R7 window). Agents in
-trial folders are told this by the trial note; agents elsewhere are not, so
-the weekly comparison catches what they change.
+### 5.3 Trial findings
 
-### 6.2 The weekly comparison
+Bugs, gaps and friction are GitHub issues in `guneet-xyz/shinan` with the
+**`trial`** label ([roadmap §4.4](roadmap.md#44-tasks-during-the-trial)),
+plus `bug` or `enhancement` where they fit, so they can be recorded even when
+Shinan is down. Each says what happened, where (page, push, screen), the
+evidence (never secret values or tokens; a refusal's `remote:` lines are
+fine), which readiness criterion it touches, and whether it is a pause
+condition. A refused push that the skill explains is not a finding by
+itself; one the skill does not explain, or repeated refusals that block
+work, are.
 
-**Proposed** agent procedure, run once a week by an agent session started in
-`/mnt/projects/shinan` (by the owner, until the readiness report automates it
-in M3, O-75). It reads only, except for the proposals and findings it files.
+### 5.4 What to record
 
-1. Fetch the `workspace` repository and use an isolated snapshot of
-   `origin/main`; note its revision. Take the previous comparison's
-   `workspace` revision and Shinan catalog revision from the last comparison
-   comment (below).
-2. List the commits since the previous revision that touch the map entries
-   of [5.1](#51-the-entities) (`git log <previous>..origin/main -- <their paths>`), with their merge
-   dates.
-3. For each, find the matching catalog proposal in Shinan (the catalog
-   changes since the previous catalog revision). Count it as **matched in
-   time** (applied within two days of the merge), **late** or **missing**.
-4. For each missing change, make the catalog proposal now, checked at the
-   owning source as in [5.3](#53-how-each-fact-is-recorded) (not copied from
-   the entry).
-5. Compare each trial entity's current facts with its entry. Where they
-   disagree: if Shinan's fact check is newer, the entry may be the error; if
-   the entry's evidence is newer, Shinan may be. Recheck at the owning source
-   if access allows, record the result in Shinan (a discrepancy if the two
-   facts conflict, [catalog §4.7](catalog.md#47-discrepancies)), and file a
-   trial finding. The fix goes wherever the evidence shows the error, which
-   may be a `workspace` repository pull request. Agents keep acting on the
-   `workspace` repository's version meanwhile.
-6. Note the facts due for recheck and the known unknowns in Shinan's lists.
-7. Post the result as a comment on the trial's tracking issue: one
-   long-lived GitHub issue in `guneet-xyz/shinan` labelled `trial`, opened at
-   trial start, with a comment per week so the history stays in one place
-   (proposed). The comment gives both
-   revisions, the counts from step 3, the disagreements found and the
-   findings filed. No secret values and no token in it.
+Agents prepare every sample and the owner spot-checks (decided, owner, O-77),
+for the criteria of [roadmap §5](roadmap.md#5-readiness-criteria):
 
-### 6.3 Trial findings
+| Criterion               | What is recorded                                                                                                                                                                       |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R5 Provenance           | That every fact has a state, a source and a check time, or is `unknown`. Checks on push enforce most of it; any exception is a finding.                                                |
+| R6 Catalog accuracy     | Samples of 30 facts rechecked at their owning sources: correct, correctly stale or `unknown`, or wrong with the reason. The first sample is taken in the first week after the restart. |
+| R7 Catalog kept current | The weekly comparison's counts, and stale or `unknown` facts fixed as a side effect of task work.                                                                                      |
+| R11 Security            | Secret refusals and warnings on push; any secret on `main` is a pause condition, removed with a purge (the skill's "After a purge") and rotated at its source.                         |
+| R12 Useful to the owner | Each time the owner falls back to the `workspace` repository for a trial question, a finding or a note in the tracking issue.                                                          |
+| R13 Useful to agents    | Sessions that took context from Shinan or from the `workspace` repository. Agent sessions are recorded only from M4.                                                                   |
+| The owner's time        | Minutes spent on trial work each week, against the one-hour cap (O-77).                                                                                                                |
 
-Bugs, gaps and friction found during the trial are GitHub issues in
-`guneet-xyz/shinan` with the **`trial`** label (proposed,
-[roadmap §4.4](roadmap.md#44-tasks-during-the-trial)), plus `bug` or
-`enhancement` where they fit. Reason: findings must be recordable even when
-Shinan is down. Each says what happened, where (entity, tool or screen), the
-evidence (without secret values or tokens), which readiness criterion it
-touches if any, and whether it is a pause condition (below).
+### 5.5 If Shinan is down or wrong
 
-### 6.4 What to record
-
-From M2, the catalog part produces evidence for these criteria
-([roadmap §5](roadmap.md#5-readiness-criteria)); agents prepare every sample
-and the owner spot-checks (decided, owner, O-77):
-
-| Criterion               | What is recorded                                                                                                                                                                                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| R5 Provenance           | That every fact has a state, a source and a check time, or is `unknown`. Validation enforces most of it; any exception is a finding.                                                                                                                                                                   |
-| R6 Catalog accuracy     | Samples of 30 facts rechecked at their owning sources: correct, correctly stale or `unknown`, or wrong with the reason. **The first sample is taken from the seeded entities, in the first trial week**, so a bad seeding run shows early. A slip is the signal to switch on the strict setting (O-3). |
-| R7 Catalog kept current | The weekly comparison's counts, and stale or `unknown` facts fixed as a side effect of task work.                                                                                                                                                                                                      |
-| R11 Security            | Findings from secret scans of catalog content; any secret in the catalog is a pause condition, and is purged ([catalog §9](catalog.md#9-history-and-purge)) and rotated at its source.                                                                                                                 |
-| R12 Useful to the owner | Each time the owner falls back to the `workspace` repository for a trial question, a finding or a note in the tracking issue.                                                                                                                                                                          |
-| R13 Useful to agents    | Partly measurable from M2: sessions that took context from Shinan or from the `workspace` repository. Agent sessions are recorded only from M4.                                                                                                                                                        |
-| The owner's time        | Minutes spent on trial work each week, against the one-hour cap (O-77).                                                                                                                                                                                                                                |
-
-### 6.5 If Shinan is down or wrong
-
-Agents carry on from the `workspace` repository, which stays the source of
-truth (D-018), and file a finding; nothing in the trial may block real work
+Agents read the clone as of its last fetch (saying how old it is), carry on
+from the `workspace` repository, which stays the source of truth (D-018),
+and file a finding; nothing in the trial may block real work
 ([roadmap §4.4](roadmap.md#44-tasks-during-the-trial)). The pause conditions
 are in [roadmap §4.6](roadmap.md#46-running-the-trial) (RM-10): a secret
 exposed through Shinan, data loss, Shinan blocking real work for more than a
-working day, or an access rule failing. On a pause the owner revokes the token
-or disables the server ([4.6](#46-if-the-token-leaks-or-the-trial-pauses));
+working day, or an access rule failing. On a pause the owner revokes the
+token or removes the skill entry ([3.4](#34-if-the-token-leaks-or-the-trial-pauses));
 resuming is the owner's decision.
 
-## 7. How the trial ends and is judged
+## 6. How the trial ends
 
 The [roadmap](roadmap.md) owns this; in short:
 
@@ -574,102 +517,59 @@ The [roadmap](roadmap.md) owns this; in short:
   whether to continue into phase 2.
 - **Length:** at least four weeks with M4 deployed (R1,
   [roadmap §4.6](roadmap.md#46-running-the-trial)).
-- **G2:** the owner judges readiness from the weekly readiness report: every
-  must-pass criterion met (R2, R3, R5, R10, R11, R14, R15, R16), the judged
-  ones reviewed, and the backup and emergency-access risk reviewed again
-  ([roadmap §5](roadmap.md#5-readiness-criteria)). Thresholds are revisited
-  after two trial weeks.
+- **G2:** the owner judges readiness from the weekly readiness report
+  ([roadmap §5](roadmap.md#5-readiness-criteria)).
 - **Then the migration** of the `workspace` repository, a 30-day rollback
   window, and **G3** ([roadmap §6](roadmap.md#6-migrating-the-workspace-repository)).
-- **Or a pause** (6.5), or extending the trial with a reserve project if it is
+- **Or a pause** (5.5), or extending the trial with a reserve project if it is
   too small (R1).
 
-## Appendix: draft of the `workspace` trial note
+## Appendix: drafts for the `workspace` repository
 
-Text only; not yet proposed. At step 8 an agent opens a Forgejo issue in
-`guneet/workspace` and a pull request with these changes, through that
+Text only. An agent proposes it at section 2, step 6, through that
 repository's [collaboration](https://git.guneet.dev/guneet/workspace/src/branch/main/docs/collaboration.md)
-workflow. The task and plugin parts of the note are added at M3 and M4
-([roadmap §4.5](roadmap.md#45-agents-in-the-trial)). Placement is proposed:
-the note in `docs/collaboration.md`, because that is where agents read how to
-work; a pointer in the Shinan project entry; the files in the Daedalus machine
-entry, as the build plan says.
+workflow. The task and plugin parts of the note come with M3 and M4
+([roadmap §4.5](roadmap.md#45-agents-in-the-trial)).
 
-### A. New section in `docs/collaboration.md`, after "Task authority"
+### A. Trial note in `docs/collaboration.md`
+
+A new section after "Task authority", three sentences (product owner, #174):
 
 ```markdown
-## Shinan trial (catalog part)
+## Shinan trial
 
-Since <date>, [Shinan](../catalog/projects/shinan.md) is being trialled on
-itself, [mon](../catalog/projects/mon.md) and
-[easyshell](../catalog/projects/easyshell.md). Its
-[trial guide](https://github.com/guneet-xyz/shinan/blob/main/docs/trial.md)
-owns the details. This repository stays the source of truth for the catalog
-until the owner decides Shinan is ready.
-
-For work on a trial project:
-
-- **Use Shinan.** On [Daedalus](../catalog/machines/daedalus.md) it is already
-  configured for sessions started in `/mnt/projects/shinan`,
-  `/mnt/projects/mon` and `/mnt/projects/easyshell` and their task worktrees:
-  its MCP server (`shinan`) and skill load there and nowhere else. Load the
-  `shinan` skill before using the catalog. Never read, print or copy the token.
-- **Keep both in step.** Whenever you update a trial entity here, also make a
-  catalog proposal in Shinan with the same change, checked at the owning
-  source, within two days. The trial entities are the three projects above,
-  the machines [Musashi](../catalog/machines/musashi.md),
-  [Anzen](../catalog/machines/anzen.md) and Daedalus, and the services
-  [ingress](../catalog/services/ingress.md),
-  [container registry](../catalog/services/container-registry.md),
-  [Cloudflare DNS](../catalog/services/cloudflare-dns.md),
-  [Obscuro](../catalog/services/obscuro.md),
-  [email](../catalog/services/email.md),
-  [Forgejo](../catalog/services/forgejo.md) and
-  [monitoring](../catalog/services/monitoring.md), plus the deployments of the
-  three trial projects (Shinan, mon's private and public boards, easyshell),
-  which are described in their project entries here.
-- **When the two disagree,** act on this repository's version, and record the
-  disagreement as the trial guide says.
-- **If Shinan is down,** carry on with this repository alone and file a
-  finding in Shinan's issue tracker with the `trial` label.
-
-Coordination issues, task worktrees and the rest of this document are
-unchanged for now. Tasks move to Shinan later in the trial, with their own
-note.
+For Shinan, mon and easyshell, keep [Shinan](../catalog/projects/shinan.md)'s
+catalog up to date by pushing to it whenever you update one of its pages
+here, as the `shinan` skill says. If Shinan is down, use this repository
+alone. Shinan's [trial guide](https://github.com/guneet-xyz/shinan/blob/main/docs/trial.md)
+owns the details.
 ```
 
-### B. Addition to `catalog/machines/daedalus.md`, under "Storage and agent work placement"
+### B. Daedalus entry, `catalog/machines/daedalus.md`, under "Storage and agent work placement"
 
 ```markdown
-- **Shinan trial configuration** (owner decision, <date>,
-  [shinan#93](https://github.com/guneet-xyz/shinan/issues/93)): OpenCode files
-  `/mnt/projects/shinan/opencode.jsonc`, `/mnt/projects/mon/opencode.jsonc`
-  and `/mnt/projects/easyshell/opencode.jsonc` enable Shinan's MCP server and
-  skill for sessions in those folders only. They hold no secret; the agent
-  token is in the root-only file `/root/.config/shinan/token`, written by the
-  owner. Their content is owned by Shinan's
-  [trial guide](https://github.com/guneet-xyz/shinan/blob/main/docs/trial.md#4-opencode-configuration-on-daedalus).
-  Observed <date>: `opencode mcp list` shows `shinan` connected from those
-  folders and absent from `/root` and other project folders.
+- **Shinan trial** (owner decision, <date>,
+  [shinan#174](https://github.com/guneet-xyz/shinan/issues/174)): the
+  catalog clone is `/mnt/projects/shinan-catalog/main` (reached as
+  `/root/shinan-catalog/main`, a link), with agents' worktrees beside it in
+  `/mnt/projects/shinan-catalog/<task>`. Git's credential helper for
+  `https://shinan.guneet.dev` is in the clone's own configuration and reads
+  the root-only token file `/root/.config/shinan/token`, written by the owner.
+  The OpenCode files `/mnt/projects/shinan/opencode.jsonc`,
+  `/mnt/projects/mon/opencode.jsonc` and `/mnt/projects/easyshell/opencode.jsonc`
+  load Shinan's skill for those folders only; they hold no secret. Their
+  content is owned by Shinan's
+  [trial guide](https://github.com/guneet-xyz/shinan/blob/main/docs/trial.md#32-the-opencode-files).
 ```
 
-### C. Shinan project entry, "Cross-project context"
-
-Replace "a note will be added when the trial starts" with a link to the new
-collaboration section, and change "trial not started" in the phase line to
-"catalog part of the trial running since <date>". The facts in that entry are
-updated by that day's deployment record as usual.
-
-### D. Changelog entry
+### C. Changelog entry
 
 ```markdown
-## <date> (Shinan trial: catalog part)
+## <date> (Shinan trial restarted on the Git-based catalog)
 
-- Add the [Shinan trial note](docs/collaboration.md#shinan-trial-catalog-part):
-  for Shinan, mon and easyshell, agents use Shinan, keep the 17 trial entities
-  in step with catalog proposals, and fall back to this repository if Shinan is
-  down. Record the machine-level OpenCode files in the
+- Add the [Shinan trial note](docs/collaboration.md#shinan-trial) and record
+  the catalog clone and OpenCode files in the
   [Daedalus entry](catalog/machines/daedalus.md). See
-  [shinan#93](https://github.com/guneet-xyz/shinan/issues/93) and
+  [shinan#174](https://github.com/guneet-xyz/shinan/issues/174) and
   [issue #<n>](https://git.guneet.dev/guneet/workspace/issues/<n>).
 ```

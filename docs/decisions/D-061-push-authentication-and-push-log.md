@@ -25,7 +25,7 @@ Amended by [D-066](D-066-by-names-the-first-pusher.md).
 - One agent token per agent works at every agent endpoint
   ([D-050](D-050-agent-token-browser-approval.md)); on Daedalus it is kept in
   a root-only file that agents must never read
-  ([trial guide §4.2](../trial.md#42-the-token-file-owner)).
+  ([trial guide §3.1](../trial.md#31-what-is-where)).
 - Git records an author name and email in each commit, which the committer
   chooses freely ([git-commit](https://git-scm.com/docs/git-commit), checked
   2026-11-19).

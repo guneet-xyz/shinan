@@ -333,10 +333,11 @@ would not show anything real).
 
 ### 4.3 The catalog during the trial
 
-**Paused (owner, 2026-11-19):** the catalog part of the trial is paused until
-the [Git-based catalog](build-plan-git-catalog.md) is deployed, and then
-restarts on it ([plan §4.4](build-plan-git-catalog.md#44-restarting-the-trial)).
-Catalog changes need no approval
+**Restarted on the Git-based catalog:** the catalog part of the trial was
+paused on 2026-11-19 (owner, GD-13) and restarts on v0.4.0, deployed on
+2026-11-29, as the [trial guide](trial.md) says
+([plan §4.4](build-plan-git-catalog.md#44-restarting-the-trial)). Catalog
+changes need no approval
 ([D-060](decisions/D-060-no-catalog-approval.md), accepted 2026-11-19); O-72's
 "catalog proposal" is read as a push to the catalog.
 
@@ -473,8 +474,10 @@ trial start. For trial projects only, it tells agents:
 - to connect to Shinan (plugin, which sets up the MCP server and skill) and
   check in; the skill and MCP server are enabled for trial projects only
   (O-38). For the catalog, agents use a clone of the catalog repository and
-  the skill, not MCP ([D-063](decisions/D-063-no-mcp-for-the-catalog.md));
-  the clone and Git's credential helper are set up for trial projects only;
+  the skill, not MCP ([D-063](decisions/D-063-no-mcp-for-the-catalog.md)).
+  On Daedalus the skill loads only in the trial projects' folders, while the
+  clone (with Git's credential helper in its own configuration) is one per
+  machine ([trial guide §3](trial.md#3-the-setup-on-daedalus));
 - that cross-project coordination for trial projects is a task in Shinan, not
   an issue in the `workspace` repository (O-73), and how to put its task ID in
   branch names and PR descriptions;
