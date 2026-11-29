@@ -144,7 +144,8 @@ their own package lists at each milestone review: M2's are in the
 M2's catalog storage and write path were replaced by a Git-based catalog
 (owner, 2026-11-19); its packages are in the
 [Git-based catalog plan](build-plan-git-catalog.md) (approved by the owner on 2026-11-19, [#161](https://github.com/guneet-xyz/shinan/issues/161)),
-built by 2026-11-21 and released as v0.4.0 before M3.
+built by 2026-11-21 and released as v0.4.0 before M3. M3's packages are in the
+[M3 build plan](build-plan-m3.md) (proposed, [#222](https://github.com/guneet-xyz/shinan/issues/222)).
 
 ## 6. Owner actions for M1
 
