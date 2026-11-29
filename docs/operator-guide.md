@@ -31,9 +31,11 @@ not apply to anyone else's installation.
   (PostgreSQL 512 MiB, `web` 1,536 MiB, `worker` 384 MiB, `git` 1,024 MiB),
   and 3,712 MiB (about 3.6 GiB) while `migrate` (256 MiB) runs at each
   start. Limits are ceilings, not reservations: idle, the four use about
-  350 MiB. Under load at the catalog's limits (a push of 20,000 pages to
-  `main` beside three 62 MiB pushes, or 250 of the heaviest page reads 50
-  at a time), `web` stayed under 260 MiB, `worker` under 190 MiB and `git`
+  350 MiB. Under load at the catalog's limits, as far as Shinan's own
+  limits let it in (a push of 20,000 pages to `main` beside three 62 MiB
+  pushes; or 250 of the heaviest page reads asked for 50 at a time from one
+  address, of which the per-address rate limit answered about 165 and
+  refused the rest), `web` stayed under 260 MiB, `worker` under 190 MiB and `git`
   within its 1,024 MiB (page cache included). So `web` runs in 768 MiB
   too, if the host is short (`SHINAN_WEB_MEMORY=768m`); keep `git` at
   1,024 MiB.
@@ -550,8 +552,9 @@ Back up:
   it brings the text back with the purge's record gone: purge the same text
   again afterwards, and delete such backups if the text was a secret
   ([Catalog purge](#catalog-purge)). Restoring only one of the two leaves
-  the push log and the repositories out of step: the `git` role then records `catalog.unlogged-update` in the
-  security log for each branch they disagree on.
+  the push log and the repositories out of step: the `worker`'s check of
+  every minute then records `catalog.unlogged-update` in the security log
+  for each branch they disagree on.
 
 - **There is no recovery from agents' clones yet.** Agents' clones hold
   copies of `main` up to their last fetch, but they are not backups: a clone

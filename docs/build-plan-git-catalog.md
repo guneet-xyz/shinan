@@ -822,14 +822,15 @@ measurements:
   12 requests, so the agents of one machine share 300 a minute.
 - **Very long histories:** at 1,000,000 commits on `main` a page's History
   (a path walk) took 16 seconds, and 12 at once took the Git container to
-  its memory limit (5 Git processes, not the container, were stopped; they
-  answered 500); a whole repack after a start or a deleted branch
+  its memory limit (the kernel stopped 6 Git processes in all, the
+  start's whole repack and 5 of the reads, which answered 500; the
+  container stayed up); a whole repack after a start or a deleted branch
   needs more than 1,024 MiB. Building such a history takes one agent hours at the push
   limits. **Decided (owner, 2026-11-28):** accepted for v0.4.0, relying on
   [#208](https://github.com/guneet-xyz/shinan/pull/208), which makes the
-  pruner fail safely: **v0.4.0 must include #208** (without it, a failing
-  whole repack held about 850 MiB, was retried every minute and left a
-  400 MB file each time). A cap on a repository's history can come later
+  pruner fail safely, merged as `dd871dc` (before it, a failing whole
+  repack held about 850 MiB, was retried every minute and left a 400 MB
+  file each time). A cap on a repository's history can come later
   ([#173](https://github.com/guneet-xyz/shinan/issues/173#issuecomment-7239872729)).
 - **The pruner after a deleted branch** held fetches at most 246 ms on a
   20,000-page catalog.

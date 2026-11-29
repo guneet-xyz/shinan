@@ -11,7 +11,7 @@ variable names only.
 - **Where:** a `docker:28.0.4-dind` container on Daedalus (arm64, 2 cores, like Musashi).
 - **The stack:** the reference Compose file with its test additions: Caddy 2.11.2 with HTTPS in front, as on Musashi, and Mailpit.
 - **v0.3.0:** the published image, `cr.guneet.dev/shinan/shinan:v0.3.0@sha256:4819f0872bcb4f2c702438646277f995b81ecde15bbd1adf62f13eb4184ef6f7`.
-- **v0.4.0:** a candidate built with `deploy/Dockerfile` from `656ab50`, which is `main` at `91c2b02` plus [#208](https://github.com/guneet-xyz/shinan/pull/208).
+- **v0.4.0:** a candidate built with `deploy/Dockerfile` from `656ab50`, which is `main` at `91c2b02` plus [#208](https://github.com/guneet-xyz/shinan/pull/208). Its code is that of `main` at `dd871dc`, where #208 merged: `git diff 656ab50 dd871dc -- apps packages deploy` is empty. So the evidence holds for `main`.
 - **The scripts:** those of this commit.
 
 | Log                   | What it shows                                                                                                                                                                                                                                                                      |

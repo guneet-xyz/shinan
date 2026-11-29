@@ -620,7 +620,8 @@ copies off it are agents' clones of the catalog. Two things then depend on
 that one disk:
 
 - **Recovery.** A disk failure or a lost database would be unrecoverable,
-  except the catalog, as far as the freshest clone goes.
+  catalog included (no recovery from clones yet,
+  [#216](https://github.com/guneet-xyz/shinan/issues/216)).
 - **Emergency access.** Shinan, Forgejo and mon all run on Musashi. Today, if
   Musashi is down, agents still read the runbooks to fix it from a local
   `workspace` repository checkout. After migration, agents read the catalog,

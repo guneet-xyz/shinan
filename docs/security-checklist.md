@@ -459,7 +459,9 @@ did.
   with HTTPS, as on Musashi, and Mailpit), in a `docker:28.0.4-dind`
   container on Daedalus (arm64, 2 cores like Musashi), with the published
   v0.3.0 image (`sha256:4819f087…f6f7`) and a v0.4.0 candidate built from
-  `656ab50` (`main` at `91c2b02` with #208). The first run, of 2026-11-21
+  `656ab50` (`main` at `91c2b02` with #208), whose code is that of `main` at `dd871dc`,
+  where #208 merged (`git diff 656ab50 dd871dc -- apps packages deploy` is
+  empty). The first run, of 2026-11-21
   on a candidate from `cfd8a8d`, gave the same results within a few per
   cent; its scripts were not kept, so the second run replaces it.
 - **Reading, read-only on Musashi:** its networks, `stacks/caddy-public/Caddyfile`,
@@ -501,7 +503,7 @@ through Caddy for 410 seconds without being cut off ([`4-load.log`](evidence/v0.
 (`packages/core/src/catalog/git/api.ts`, `push-codes.ts`,
 `rate-limits.ts`, `apps/server/src/in-flight.ts`, `mcp/server.ts`), and
 the stack showed these ([`4-load.log`](evidence/v0.4.0/4-load.log)): 413 for a push
-body of 70 MiB; 429 for the third and later of 12 clones at once by four
+body of 70 MiB; 429 for the fourth and later of 12 clones at once by four
 agents of one person (2 Git processes per agent, 3 per person: three of
 the 12 got through), and for one of four pushes at once by one person;
 429 from the per-address limit (300 a minute) for 85 and 87 of 250 page
@@ -517,22 +519,22 @@ anonymous memory in brackets where page cache made up much of it; limits
 `web` 1,536, `git` 1,024, `worker` 384, PostgreSQL 512; each row's log is
 `mem-<scenario>.log` in [the evidence](evidence/v0.4.0/README.md)):
 
-| Load (scenario)                                                                                                  | `web`     | `git`         | `worker` | PostgreSQL  |
-| ---------------------------------------------------------------------------------------------------------------- | --------- | ------------- | -------- | ----------- |
-| At rest after the upgrade (`idle`)                                                                               | 76        | 71            | 82       | 144         |
-| Three agents changing pages and pushing to `main`, a person reading (`realistic`, rerun in `4b-realistic.log`)   | 102       | 185           | 80       | 97          |
-| A push of 20,000 pages (48 MB) to `main`, and the index rebuild (`bigpush`)                                      | 98        | 353           | 181      | 511 (cache) |
-| 12 clones of that catalog at once, and 250 of its heaviest page reads (`clones`)                                 | 256 (247) | 288           |          |             |
-| Four 62 MiB pushes of random data at once (`pushes`)                                                             | 158       | 724 (314)     |          |             |
-| Worst case within the limits: 20,000 pages to `main` beside three 62 MiB pushes by two people (`worst`)          | 155       | 1,008 (575)   | 178      | 512 (43)    |
-| 250 of the heaviest page reads (tree, type lists, search, changes, history), 50 at a time, one person (`reads`)  | 229 (222) | 617 (394)     |          | 512 (137)   |
-| 1,000,000 commits on `main`: 12 History reads at once of a page changed once (`history12`; hostile, not a limit) |           | 1,024 (1,016) |          |             |
+| Load (scenario)                                                                                                                                                                                                         | `web`     | `git`         | `worker` | PostgreSQL  |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------- | -------- | ----------- |
+| At rest after the upgrade (`idle`)                                                                                                                                                                                      | 76        | 71            | 82       | 144         |
+| Three agents changing pages and pushing to `main`, a person reading (`realistic`, rerun in `4b-realistic.log`)                                                                                                          | 102       | 185           | 80       | 97          |
+| A push of 20,000 pages (48 MB) to `main`, and the index rebuild (`bigpush`)                                                                                                                                             | 98        | 353           | 181      | 511 (cache) |
+| 12 clones asked for at once by one person's four agents (3 admitted, the per-person cap; 9 refused 429), and 250 heavy page reads asked for 50 at a time (165 answered, 85 refused by the per-address limit) (`clones`) | 256 (247) | 288           |          |             |
+| Four 62 MiB pushes of random data asked for at once by one person (3 accepted, 1 refused 429) (`pushes`)                                                                                                                | 158       | 724 (314)     |          |             |
+| Worst case within the limits: 20,000 pages to `main` beside three 62 MiB pushes by two people (`worst`)                                                                                                                 | 155       | 1,008 (575)   | 178      | 512 (43)    |
+| 250 of the heaviest page reads (tree, type lists, search, changes, history) asked for 50 at a time by one person (163 answered, 87 refused by the per-address limit) (`reads`)                                          | 229 (222) | 617 (394)     |          | 512 (137)   |
+| 1,000,000 commits on `main`: 12 History reads at once of a page changed once (7 answered, 5 answered 500; the kernel stopped 6 Git processes by then, the start's repack included) (`history12`; hostile, not a limit)  |           | 1,024 (1,016) |          |             |
 
 Within the limits, no container was stopped for memory and no process in
 it was killed (`memory.events`, at the end of each log). Past them, on the
-1,000,000-commit history, the kernel stopped the whole repack at the start
-and 5 Git processes of the 12 History reads (which answered 500), and the
-container stayed up. On
+1,000,000-commit history, the kernel stopped 6 Git processes in all (the
+whole repack at the start, and 5 of the 12 History reads, which answered
+500), and the container stayed up. On
 Musashi (read-only, 2026-11-21 11:57 UTC): 7,905 MiB, 2,361 MiB available,
 `shinan-web` 99 MiB, `shinan-worker` 89 MiB, `shinan-db` 52 MiB.
 
@@ -641,24 +643,27 @@ volume) and history that never passed the push checks, so the operator
 guide does not describe it; a safe recovery is
 [#216](https://github.com/guneet-xyz/shinan/issues/216). Musashi has no
 backups (D-038), so there a lost `./catalog` is lost, apart from the copy
-taken at the last deployment that changed it.
+taken at the last deployment that changed it: the owner accepted that for
+v0.4.0 on 2026-11-29 (below).
 
 ### Owner decisions for v0.4.0
 
 The owner answered on 2026-11-28 (recorded on
-[#173](https://github.com/guneet-xyz/shinan/issues/173#issuecomment-7239872729)):
+[#173](https://github.com/guneet-xyz/shinan/issues/173#issuecomment-7239872729))
+and 2026-11-29 (the last point, recorded on
+[#173](https://github.com/guneet-xyz/shinan/issues/173#issuecomment-7249485233)):
 
 - **6.7, the app's database role:** D-057 is **accepted again for v0.4.0**,
   the decision unchanged; #156 fixes it in M3.
 - **`web`'s memory on Musashi:** **1,536 MiB stays**; GC-11's proposal of
   768 MiB is declined. `git` gets 1,024 MiB.
 - **Very long histories: accepted for v0.4.0, relying on
-  [#208](https://github.com/guneet-xyz/shinan/pull/208), which is therefore
-  a release blocker: v0.4.0 must include it.** At 1,000,000 commits
+  [#208](https://github.com/guneet-xyz/shinan/pull/208), merged as
+  `dd871dc`.** At 1,000,000 commits
   ([`5-long-history.log`](evidence/v0.4.0/5-long-history.log)): a page's History of a
   page changed once took 16 seconds; 12 at once took the Git container to
-  its limit (5 Git processes stopped by the kernel, 5 reads answered 500,
-  the container up); deep `history?skip=` reads stayed cheap (1.2 seconds at 299,900,
+  its limit (the kernel stopped 6 Git processes in all, the start's repack
+  and 5 reads, which answered 500; the container up); deep `history?skip=` reads stayed cheap (1.2 seconds at 299,900,
   3.7 at 999,999), so `maxHistorySkip` stays. The whole repack after a
   start or a deleted branch needs more than the container's memory. On
   `cfd8a8d`, the pruner's count then held about 850 MiB, and its failures
@@ -670,3 +675,8 @@ The owner answered on 2026-11-28 (recorded on
   a deleted branch or a restart; a fetch meanwhile took 75 ms.
   Building such a history takes one agent hours at the push limits, every
   push in the push log. A cap on a repository's history can come later.
+- **No regular backups of Musashi's `./catalog`: accepted as is** for
+  v0.4.0 (2026-11-29). If the folder is lost, the catalog is lost, apart
+  from the copy taken at each later upgrade; recovery from agents' clones
+  stays a gap ([#216](https://github.com/guneet-xyz/shinan/issues/216)).
+  No backup work is planned for now.

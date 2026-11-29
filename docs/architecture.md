@@ -2167,7 +2167,10 @@ What it means today:
   beside `./postgres`, on the same data disk. Each deployment's root-only
   database dump goes to `/var/lib/infra/shinan-deployments/<timestamp>`; a
   deployment that changes the catalog copies `./catalog` there too. Both are
-  on the same disk, so they are rollback points, not backups.
+  on the same disk, so they are rollback points, not backups. **Decided
+  (owner, 2026-11-29):** v0.4.0 deploys with no regular backups of
+  `./catalog`, accepted as is, and no backup work is planned for now
+  ([#173](https://github.com/guneet-xyz/shinan/issues/173#issuecomment-7249485233)).
 - **What comes back:** git host data, through reconciliation within what each
   host's API still returns; and whatever was in the most recent workspace export
   ([5.5](#55-export-and-import)), if someone downloaded one. Nothing else. Git host
