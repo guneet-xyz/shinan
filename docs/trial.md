@@ -28,48 +28,50 @@ OpenCode v2.3.0 on Daedalus.
 
 ## 1. For Guneet
 
-### Before your agent starts (about 15 minutes)
+### Before your agent starts (about 10 minutes)
 
-1. **Make a new token for OpenCode on Daedalus.** In **Your agents**, on
+1. **Make a new token for OpenCode on Daedalus** (the setup command asks for
+   one, and the old one can't be shown again). In **Your agents**, on
    OpenCode on Daedalus, choose **Replace token…** (sign in again if asked).
    Keep the tab with the token open, and open **Set up this agent** from it.
-   The old token stops working, which is fine: nothing uses it once step 4
-   is done.
 2. **Run the setup command on Daedalus,** as root, in a terminal (not an
    agent session). First, so the clone lands on the data disk:
 
    ```sh
-   mkdir -p /mnt/projects/shinan-catalog && ln -s /mnt/projects/shinan-catalog ~/shinan-catalog
+   mkdir -p /mnt/projects/shinan-catalog && { [ -e ~/shinan-catalog ] || ln -s /mnt/projects/shinan-catalog ~/shinan-catalog; }
    ```
 
    Then copy step 2's command from **Set up this agent**, run it, and when it
    asks, go back to the token tab, copy the token and paste it. It ends with
    "Done. The catalog is in ~/shinan-catalog/main."
 
-3. **Check it,** in the same terminal ([3.3](#33-checks-after-the-setup)):
-   - `git -C ~/shinan-catalog/main ls-remote origin` lists `main`, without
-     asking for anything;
-   - the fake-secret push in [3.3](#33-checks-after-the-setup) is refused;
+3. **Check it:**
+   - in the same terminal, `git -C ~/shinan-catalog/main ls-remote origin`
+     lists `main` without asking for anything;
    - in the browser, **Catalog → Recent changes** shows "Bring the catalog
      over from Shinan 0.3 (revision 18)" by Shinan, pages read as before, and
      none says "Catching up with the latest changes…".
-4. **Update the three trial OpenCode files** to [3.2](#32-the-opencode-files)'s
-   content: the catalog's MCP entry goes, the skill stays.
-5. **Tell your agent:** "The trial is back on: reload the `shinan` skill and
-   follow section 2 of Shinan's docs/trial.md." The paused trial session
-   (`ses_e0d79daa4ffedOrCjh30ga1qck`, in `/mnt/projects/shinan`) can carry
-   on, or start a new session there.
+4. **When the coordinator confirms the trial's OpenCode files are updated**
+   ([3.2](#32-the-opencode-files); the coordinator applies that change, not
+   you), **tell your agent:** "The trial is back on: reload the `shinan`
+   skill and follow section 2 of Shinan's docs/trial.md." The paused trial
+   session in `/mnt/projects/shinan` can carry on, or start a new one there.
 
 ### After your agent has redone the two pages (about 5 minutes)
 
 1. Open **Catalog → Recent changes.** Above the import you should see
    Container registry and Start here, each by "guneet, through OpenCode on
    Daedalus".
-2. Open **Start here** and one page you know well (Musashi), and check they
+2. Open **Settings › Security log.** It shows a **Catalog fetches** entry for
+   OpenCode on Daedalus (summarised hourly, so within an hour of the
+   agent's first fetch), and the agent's test push refused as "Push refused:
+   it held a secret".
+3. Open **Start here** and one page you know well (Musashi), and check they
    read right.
-3. That's it. The weekly comparison starts again
-   ([5.2](#52-the-weekly-comparison)); your recurring trial time stays under
-   an hour a week (O-77).
+
+That's it. The weekly comparison starts again
+([5.2](#52-the-weekly-comparison)), and your trial time stays under an hour a
+week.
 
 Never paste the token anywhere but the setup command's prompt: not into an
 agent session, an issue or a file. If it leaks, revoke it in **Your agents**
@@ -82,14 +84,14 @@ configuration loads the `shinan` skill. Load the skill first; it is the
 reference for reading and pushing the catalog. Never read, print or copy the
 token file.
 
-1. **Check the setup** ([3.3](#33-checks-after-the-setup), agents' part):
-   the skill loads, `git config --global --get shinan.catalog` and
-   `shinan.by` answer, and `GIT_TERMINAL_PROMPT=0 git ls-remote origin` in
-   the clone lists `main`. Record the result in the trial's tracking issue
-   (step 2).
-2. **Open the trial's tracking issue** in `guneet-xyz/shinan`, labelled
-   `trial`: one long-lived issue, with a comment per week
-   ([5.2](#52-the-weekly-comparison)) and per restart step.
+1. **Open the trial's tracking issue** in `guneet-xyz/shinan`, labelled
+   `trial`: one long-lived issue, with a comment per restart step and per
+   week ([5.2](#52-the-weekly-comparison)).
+2. **Check the setup and the push checks** ([3.3](#33-checks-after-the-setup),
+   the agent's part): the skill loads, `shinan.catalog` and `shinan.by`
+   answer, `ls-remote` works, a branch can be pushed and deleted, a fake
+   secret is refused, and a push over 64 MiB is refused with 413. Record
+   each result in the tracking issue.
 3. **Redo waiting proposal #8 (`service/container-registry`).** M2 held it
    because the secret check flagged its pinned link to Shinan's decision
    D-054 ([#157](https://github.com/guneet-xyz/shinan/issues/157), fixed in
@@ -162,9 +164,9 @@ replaced on Daedalus by the three folder files of 3.2, so that only trial
 projects get the skill (O-38).
 
 "Root only" protects the token from other users, not from agents: agent
-sessions on Daedalus run as root. Only the rule stops them (never read, print
-or copy the token; the skill says so), with OpenCode's `read` rule in 3.2 as
-a backstop, and revocation as the remedy.
+sessions on Daedalus run as root. The skill's rule is the real control (never
+read, print or copy the token); OpenCode's policies in 3.2 are a backstop,
+and revocation is the remedy.
 
 ### 3.2 The OpenCode files
 
@@ -172,8 +174,12 @@ The three files today (M2) hold the catalog's MCP server and the skill. The
 catalog's MCP tools are gone in v0.4.0 (D-063). `/mcp` itself stays, with one
 tool, `workspace_context`, for M3's tasks
 ([plan §2.13](build-plan-git-catalog.md#213-mcp-after-this-change)); the
-trial does not use it until M3, so the entry goes (plan §2.12, step 5). The
-same new content goes in all three files:
+trial does not use it until M3, so the entry goes (plan §2.12, step 5).
+
+**The coordinator applies this change after this guide is merged,** and
+tells the owner (section 1, step 4). These files are outside every
+repository; the owner and agents do not edit them themselves. The same new
+content goes in all three files:
 
 ```jsonc
 // Shinan trial: Shinan's skill for this project's folder only.
@@ -183,13 +189,27 @@ same new content goes in all three files:
 {
   "$schema": "https://opencode.ai/config.json",
   "skills": ["https://shinan.guneet.dev/skills/"],
-  "permissions": [
-    { "action": "read", "resource": "~/.config/shinan/*", "effect": "deny" },
+  "policies": [
+    {
+      "action": "tool.use",
+      "resource": "read:/root/.config/shinan/*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "external_directory:/root/.config/shinan*",
+      "effect": "deny",
+    },
+    {
+      "action": "tool.use",
+      "resource": "shell:*.config/shinan*",
+      "effect": "deny",
+    },
   ],
 }
 ```
 
-As a change to each of the three files:
+As a change to each of the three files (the record of what changed):
 
 ```diff
 -// Shinan trial: Shinan's MCP server and skill for this project's folder only.
@@ -214,8 +234,22 @@ As a change to each of the three files:
 -    },
 -  },
    "skills": ["https://shinan.guneet.dev/skills/"],
-+  "permissions": [
-+    { "action": "read", "resource": "~/.config/shinan/*", "effect": "deny" },
++  "policies": [
++    {
++      "action": "tool.use",
++      "resource": "read:/root/.config/shinan/*",
++      "effect": "deny",
++    },
++    {
++      "action": "tool.use",
++      "resource": "external_directory:/root/.config/shinan*",
++      "effect": "deny",
++    },
++    {
++      "action": "tool.use",
++      "resource": "shell:*.config/shinan*",
++      "effect": "deny",
++    },
 +  ],
  }
 ```
@@ -223,26 +257,33 @@ As a change to each of the three files:
 - **The skill** loads from `https://shinan.guneet.dev/skills/`, unchanged;
   OpenCode fetches the new version by itself, since the version is a hash of
   the files.
-- **The `read` rule** is the setup page's: it stops OpenCode's own file
-  reader from opening the token's folder. Checked with OpenCode v2.3.0 in a
-  scratch folder holding this file: `opencode debug config` loads it,
-  `opencode debug agents` shows the rule as `/root/.config/shinan/*` with
-  `deny` after the default `allow`, and a folder outside it shows no such
-  rule. Shell commands can still read the file, so the skill's rule is the
-  real control.
+- **The policies** are a backstop that keeps OpenCode's tools away from the
+  token's folder: its `read` tool, its `grep` and other tools that reach
+  outside the project (through the `external_directory` check), and shell
+  commands that name `.config/shinan`. OpenCode applies policies after every
+  agent's own rules and saved approvals, so an agent that allows everything
+  (Daedalus has a global one) cannot override them, unlike a `permissions`
+  rule. The paths are absolute, as tested. Checked by the reviewer of #217
+  with OpenCode v2.3.0, with the paths pointed at a scratch folder: `read`,
+  `grep`, `head <file>` and `cd /root && head <relative path>` were all
+  refused ("Blocked by configuration policy"); `opencode debug config` loads
+  the file. **The shell check is best effort:** OpenCode's scanner reads
+  command text, and a command that builds the path some other way can still
+  reach the file. The skill's rule is the real control.
 - **Scope** is as before: OpenCode merges every `opencode.json(c)` from the
   session's folder up to the root, so each file reaches every session below
   its folder and nothing else. Sessions in `/root/shinan`, `~/workspace` or
-  other projects do not get the skill.
-- These files are outside every repository. The owner applies the change
-  (section 1, step 4), or has it applied; agents do not edit them on their
-  own.
+  other projects do not get the skill or the policies.
 
 ### 3.3 Checks after the setup
 
-**The owner's** (section 1, step 3), from v0.4.0's deployment record
+From v0.4.0's deployment record
 ([infra/musashi#156](https://git.guneet.dev/infra/musashi/issues/156),
-"For the owner"), as root in a terminal on Daedalus:
+"For the owner"), split between the owner and the agent so that none is
+dropped.
+
+**The owner's** (section 1, step 3), as root in a terminal on Daedalus, and
+in the browser:
 
 1. **Fetching works through the helper:**
 
@@ -253,37 +294,70 @@ As a change to each of the three files:
    It lists `HEAD` and `refs/heads/main` (at the import, or later once agents
    push) without asking for a password.
 
-2. **A secret is refused.** A throwaway branch with a fake private key, made
-   up on the spot (no real key):
+2. **The browser:** **Catalog → Recent changes** shows "Bring the catalog
+   over from Shinan 0.3 (revision 18)" by Shinan; pages read as before; none
+   says "Catching up with the latest changes…". After the agent's checks,
+   **Settings › Security log** shows **Catalog fetches** for OpenCode on
+   Daedalus (summarised hourly) and "Push refused: it held a secret".
+
+**The agent's** (section 2, step 2), from a session in `/mnt/projects/shinan`,
+each result recorded in the tracking issue. Each check uses a throwaway
+branch in a worktree beside the clone, and removes it.
+
+1. **The setup:** the `shinan` skill loads;
+   `git config --global --get shinan.catalog` prints the clone's folder and
+   `git config --global --get shinan.by` prints `guneet via opencode-daedalus`;
+   from `/root` or another project's folder, `opencode debug config` shows no
+   Shinan skill.
+2. **Fetching:** in the clone, `GIT_TERMINAL_PROMPT=0 git ls-remote origin`
+   lists `main`.
+3. **A branch is pushed and deleted:**
 
    ```sh
-   cd ~/shinan-catalog/main && git fetch -q origin
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
+   git worktree add -q -b trial-check ../trial-check origin/main && cd ../trial-check
+   echo "A check of the trial's setup, deleted at once." > trial-check.txt
+   git add trial-check.txt && git commit -qm "Check that a branch can be pushed and deleted"
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/trial-check
+   GIT_TERMINAL_PROMPT=0 git push origin --delete trial-check
+   ```
+
+   Git prints `* [new branch]`, then `- [deleted]`. (Shinan adds `remote:`
+   lines to an accepted push only when there are warnings.)
+
+4. **A secret is refused,** with a fake private key made up on the spot (no
+   real key):
+
+   ```sh
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
    git worktree add -q -b secret-check ../secret-check origin/main && cd ../secret-check
    printf -- '-----BEGIN %s PRIVATE KEY-----\n%s\n-----END %s PRIVATE KEY-----\n' OPENSSH "$(head -c 300 /dev/urandom | base64 -w0)" OPENSSH > secret-check.txt
    git add secret-check.txt && git commit -qm "Check that Shinan refuses a secret"
    GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/secret-check
    ```
 
-   The push fails with "Shinan refused this push. Nothing was changed.", a
-   line with `secret` and "looks like a private key (value not shown;
-   fingerprint sha256:…)". Then remove it:
+   The push fails with "Shinan refused this push. Nothing was changed.", and
+   a line with `secret` and "looks like a private key (value not shown;
+   fingerprint sha256:…)".
+
+5. **A push over 64 MiB is refused** before Shinan reads it:
 
    ```sh
-   cd ~/shinan-catalog/main && git worktree remove --force ../secret-check && git branch -D secret-check
+   cd "$(git config --global --get shinan.catalog)" && git fetch -q origin
+   git worktree add -q -b size-check ../size-check origin/main && cd ../size-check
+   head -c 70M /dev/urandom > size-check.bin
+   git add size-check.bin && git commit -qm "Check that Shinan refuses a push over 64 MiB"
+   GIT_TERMINAL_PROMPT=0 git push origin HEAD:refs/heads/size-check
    ```
 
-3. **The browser:** **Catalog → Recent changes** shows "Bring the catalog
-   over from Shinan 0.3 (revision 18)" by Shinan; pages read as before; none
-   says "Catching up with the latest changes…".
+   The push fails with HTTP 413 (Git prints `RPC failed; HTTP 413`).
 
-**The agents'** (section 2, step 1), from a session in `/mnt/projects/shinan`:
+Then remove the three worktrees and their branches:
 
-- the `shinan` skill loads;
-- `git config --global --get shinan.catalog` prints the clone's folder, and
-  `git config --global --get shinan.by` prints `guneet via opencode-daedalus`;
-- in the clone, `GIT_TERMINAL_PROMPT=0 git ls-remote origin` lists `main`;
-- from `/root` or another project's folder, `opencode debug config` shows no
-  Shinan skill.
+```sh
+cd "$(git config --global --get shinan.catalog)"
+for b in trial-check secret-check size-check; do git worktree remove --force ../$b && git branch -D $b; done
+```
 
 ### 3.4 If the token leaks or the trial pauses
 

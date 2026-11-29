@@ -362,35 +362,54 @@ describe("the shinan skill against Shinan's push checks", () => {
   })
 
   it("runs the trial guide's checks after the setup as it says", async () => {
-    // docs/trial.md §3.3 (GC-12): the owner's commands, as written, in the
-    // home the setup command made.
+    // docs/trial.md §3.3 (GC-12): the commands as written, in the home the
+    // setup command made, against Shinan's push checks.
     const guide = readFileSync(
       new URL("../../../../../docs/trial.md", import.meta.url),
       "utf8",
     )
-    const section = guide.slice(guide.indexOf("### 3.3 Checks after the setup"))
+    const section = guide.slice(
+      guide.indexOf("### 3.3 Checks after the setup"),
+      guide.indexOf("### 3.4"),
+    )
     const blocks = [...section.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) =>
       m[1]!.replace(/^ {3}/gm, ""),
     )
-    const [lsRemote, secret, cleanUp] = blocks
-    expect(lsRemote).toContain("ls-remote origin")
-    const listed = await paste(lsRemote!, "")
+    const block = (marker: string) => {
+      const found = blocks.filter((b) => b.includes(marker))
+      expect(found, marker).toHaveLength(1)
+      return found[0]!
+    }
+
+    const listed = await paste(block("ls-remote origin"), "")
     expect(listed.code, listed.stderr).toBe(0)
 
-    expect(secret).toContain("PRIVATE KEY")
-    const refused = await paste(secret!, "")
-    expect(refused.code).not.toBe(0)
-    const lines = remote(refused.stderr)
+    const branch = await paste(block("-b trial-check"), "")
+    expect(branch.code, branch.stderr).toBe(0)
+    expect(branch.stderr).toMatch(/\* \[new branch\]/)
+    expect(branch.stderr).toMatch(/- \[deleted\]/)
+
+    const secret = await paste(block("-b secret-check"), "")
+    expect(secret.code).not.toBe(0)
+    const lines = remote(secret.stderr)
     expect(lines[0]).toBe("Shinan refused this push. Nothing was changed.")
     expect(lines.join("\n")).toMatch(
       /secret +.*looks like a private key \(value not shown; fingerprint sha256:/,
     )
-    expect(guide).toContain('"Shinan refused this push. Nothing was changed."')
 
-    const cleaned = await paste(cleanUp!, "")
+    const size = await paste(block("-b size-check"), "")
+    expect(size.code).not.toBe(0)
+    expect(size.stderr).toMatch(/RPC failed; HTTP 413/)
+
+    const cleaned = await paste(block("for b in trial-check"), "")
     expect(cleaned.code, cleaned.stderr).toBe(0)
-    const { stdout } = await ok(["branch", "--list", "secret-check"], clone())
+    const { stdout } = await ok(
+      ["branch", "--list", "trial-check", "secret-check", "size-check"],
+      clone(),
+    )
     expect(stdout).toBe("")
+    const { stdout: worktrees } = await ok(["worktree", "list"], clone())
+    expect(worktrees.trim().split("\n")).toHaveLength(1)
   })
 
   it("explains every push check code", () => {

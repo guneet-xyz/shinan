@@ -1115,8 +1115,13 @@ one that drops M2's ([4.2](#42-database-changes)):
 4. A workspace with no M2 documents gets only the first commit.
 
 The step is idempotent: a workspace that already has a repository is skipped.
-On `shinan.guneet.dev` the first commit holds 18 documents: the 17 seeded
-trial entities and `person/guneet`.
+On `shinan.guneet.dev` the first commit holds 17 documents and `README.md`
+(as deployed on 2026-11-29): 16 of the 17 trial entities and
+`person/guneet`, which fits the waiting proposal #8 having created
+`service/container-registry`. The trial's restart checks, and seeds it by
+pushing if it is missing
+([infra/musashi#156](https://git.guneet.dev/infra/musashi/issues/156);
+[trial guide §2](trial.md#2-for-agents-restarting)).
 
 **As built (GC-6, [#168](https://github.com/guneet-xyz/shinan/issues/168)):**
 core's `moveCatalogsIntoGit`, run by `migrate` as Shinan
@@ -1721,7 +1726,7 @@ is unchanged).
 | **Throwing away M2 work.** Much of M2's code (operations, proposals, labels) goes.                                                                                                                                               | The parser, validation, secret check, index, search and rendering, the hardest-tested parts, stay; deletion PRs are separate and easy to review.                                                                                                                                                                                    |
 | **The service token leaks** (it is in four containers' environments).                                                                                                                                                            | It only opens the Git container, on an internal network no outside request reaches; with it, someone already inside the stack could push as any agent. Rotated by the owner in Obscuro and a restart; its use is never logged with its value.                                                                                       |
 | **The `by` rule and rewritten history** (GQ-3 as refined, D-066). Rebasing, cherry-picking or squashing another agent's commits that add fact checks is refused; the record of first pushers becomes something Shinan must keep. | Merging another agent's pushed branch passes; the skill says to rebase or squash only one's own work; reverts keep working (restoring is not introducing); the record is append-only, journaled to PostgreSQL, and inherited across a purge.                                                                                        |
-| **Load on Musashi** from clones and checks on two cores.                                                                                                                                                                         | The process cap, rates, size limits; one check of `main` at a time per workspace; the catalog is small (18 documents today).                                                                                                                                                                                                        |
+| **Load on Musashi** from clones and checks on two cores.                                                                                                                                                                         | The process cap, rates, size limits; one check of `main` at a time per workspace; the catalog is small (17 documents at the move).                                                                                                                                                                                                  |
 
 ## 9. Owner actions
 
