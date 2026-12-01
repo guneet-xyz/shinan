@@ -136,7 +136,7 @@ RUN install -d -m 0755 /var-lib-shinan \
 # runs as `nonroot`, and WORKDIR would create /app as that user, so COPY
 # creates it first (as root) and keeps the owners and modes the `production`
 # stage set. The first-start test checks this.
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
