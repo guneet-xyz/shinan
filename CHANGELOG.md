@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/guneet-xyz/shinan/compare/v0.4.0...v0.4.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **deps:** patch vulnerable dependencies (cross-spawn, esbuild, minimatch, hono, @hono/node-server) ([#232](https://github.com/guneet-xyz/shinan/issues/232)) ([0de4d98](https://github.com/guneet-xyz/shinan/commit/0de4d980b1d5818e57c9066fe3d27c57b90c3438))
+
 ## [0.4.0](https://github.com/guneet-xyz/shinan/compare/v0.3.0...v0.4.0) (2026-11-29)
 
 
