@@ -23,10 +23,10 @@
     "@shinan/email": "workspace:*",
     "@shinan/git": "workspace:*",
     "@shinan/skill": "workspace:*",
-    "better-auth": "1.7.25",
+    "better-auth": "1.7.29",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.24",
-    "pg-boss": "^12.38.2",
+    "pg-boss": "^12.41.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
